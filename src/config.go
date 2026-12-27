@@ -1,9 +1,5 @@
 package main
 
-// 配置持久化：默认 C:\Users\Administrator\.whatbb
-// 目录下 config.json（设置）与 data.json（联系人 / 寻呼历史 / BB 消息）。
-// 页面通过 GET /api/state 读取、POST /api/state 写回；localStorage 仅作离线兜底。
-
 import (
 	"encoding/json"
 	"fmt"
@@ -53,7 +49,7 @@ func configDir() string {
 	}
 	d := defaultConfigDir
 	if runtime.GOOS != "windows" {
-		// 非 Windows 仅用于本机验证，不写进真实用户目录
+
 		d = filepath.Join(os.TempDir(), "whatbb-config-test")
 	}
 	if err := os.MkdirAll(d, 0700); err == nil {
@@ -92,7 +88,6 @@ func readJSONFile(p string, v interface{}) {
 	_ = json.Unmarshal(b, v)
 }
 
-// atomicWrite 先写同目录临时文件再替换，避免半写；Windows 上目标存在时先删。
 func atomicWrite(p string, b []byte) error {
 	if p == "" {
 		return fmt.Errorf("配置目录不可用")
@@ -119,7 +114,7 @@ func atomicWrite(p string, b []byte) error {
 		return err
 	}
 	if err := os.Rename(name, p); err != nil {
-		// Windows 不允许覆盖已存在文件
+
 		if e := os.Remove(p); e == nil {
 			err = os.Rename(name, p)
 		}
@@ -127,7 +122,6 @@ func atomicWrite(p string, b []byte) error {
 	return err
 }
 
-// 只保留可持久化的设置字段；url 是每次启动随端口变化派生出来的，绝不落盘。
 func cleanConfig(m map[string]interface{}) *persistedConfig {
 	c := &persistedConfig{Mode: "on", Power: "on", Auto: true, Volume: 90}
 	if m == nil {
@@ -242,7 +236,7 @@ func handleState(w http.ResponseWriter, r *http.Request) {
 			http.Error(w, "JSON 不合法", http.StatusBadRequest)
 			return
 		}
-		// config 为 null（纯数据变更）时不写 config.json，避免覆盖用户直接编辑的文件
+
 		var cb []byte
 		if in.Config != nil {
 			cfg := cleanConfig(in.Config)

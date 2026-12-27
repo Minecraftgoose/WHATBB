@@ -1,8 +1,5 @@
 package main
 
-// 浏览器侧 WebSocket 帧编解码；支持分片与控制帧。
-// 客户端发来的帧一定带掩码，回给客户端的帧不掩码。
-
 import (
 	"encoding/binary"
 	"fmt"
@@ -36,7 +33,6 @@ func (w *wsConn) rd(n int) ([]byte, error) {
 	return r, nil
 }
 
-// read 返回 (opcode, 完整消息 payload)。分片自动拼装。
 func (w *wsConn) read() (byte, []byte, error) {
 	var frag []byte
 	var fragOp byte

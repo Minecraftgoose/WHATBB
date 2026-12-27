@@ -1,6 +1,3 @@
-// Package update 用 GitHub API 查最新 release，并按当前平台挑选资产下载。
-// 移植自 wxdl/internal/update：静默检查、加速前缀、官方回退、校验清单、运行中 exe 替换。
-// 任何失败都不影响主流程：查不到、没新版、网络错、资产缺失都只返回状态。
 package update
 
 import (
@@ -24,20 +21,16 @@ const (
 	Repo        = "Minecraftgoose/WHATBB"
 	checkLimit  = 8 * time.Second
 	maxAssetLen = 64 << 20
-	// ProxyPrefix 是 GitHub 文件加速的拼接前缀，后面直接跟完整的 GitHub 链接，
-	// 原始链接的查询参数会原样保留。
+
 	ProxyPrefix = "https://gh.gh-proxy.cn/github/"
 )
 
 const officialAPI = "https://api.github.com/repos/" + Repo + "/releases/latest"
 
-// API 是最新版查询地址，默认经 GitHub 文件加速的 API 通道；
-// 可用 WHATBB_UPDATE_API 覆盖（自建代理/本地验证）。
 var API = ProxyPrefix + officialAPI
 
 const defaultAPI = ProxyPrefix + officialAPI
 
-// ProxyURL 把 GitHub 官方链接改写成加速地址；其它地址（自建代理、本地验证）原样返回。
 func ProxyURL(raw string) string {
 	if strings.HasPrefix(raw, ProxyPrefix) {
 		return raw
@@ -54,24 +47,15 @@ func init() {
 	}
 }
 
-// Version 由 release workflow 从 tag 注入：
-//
-//	-ldflags "-X whatbbweb/internal/update.Version=<tag 去掉 v>"
-//
-// 源码里不放具体版本号，升级时只需打新 tag，不改代码。
-// 本地直接 go build 得到 "dev"（非发布版，不参与更新检查）。
 var Version = "dev"
 
-// RootPool 由 main 注入内嵌 CA，保证 Win7 上不落系统证书验证器。
 var RootPool *x509.CertPool
 
-// IsReleaseVersion 判断当前二进制是否带有效数字版本号。
 func IsReleaseVersion() bool {
 	_, ok := parseVer(Version)
 	return ok
 }
 
-// Info 是一次可用的更新；URL 是资产下载地址，ChecksumsURL 是 release 附带的校验清单。
 type Info struct {
 	Version      string
 	Current      string
@@ -80,15 +64,12 @@ type Info struct {
 	ChecksumsURL string
 }
 
-// Result 是一次下载安装的结果。Installed 表示已经替换掉当前可执行文件，
-// 下次启动即生效；false 表示只保留了下载文件，需要用户手动替换。
 type Result struct {
 	Path      string
 	OK        bool
 	Installed bool
 }
 
-// AssetName 与 .github/workflows 里编译产物命名一致。
 func AssetName() string {
 	name := "WHAT_BB-" + runtime.GOOS + "-" + runtime.GOARCH
 	if runtime.GOOS == "windows" {
@@ -97,19 +78,15 @@ func AssetName() string {
 	return name
 }
 
-// Check 返回可用更新；没有更新或任何失败时 ok=false，不返回错误（静默）。
 func Check() (Info, bool) {
 	info, ok, _ := CheckDetailed()
 	return info, ok
 }
 
-// CheckDetailed 多返回一个 upToDate：API 正常返回且确认没有更新版本。
 func CheckDetailed() (Info, bool, bool) {
 	return checkWith(newClient(checkLimit))
 }
 
-// releaseResult.failed 只表示 HTTP/解析层失败，用于决定要不要回退到官方地址；
-// 「无新版」与「缺本平台资产」都不算失败。
 type releaseResult struct {
 	info     Info
 	ok       bool
@@ -118,12 +95,12 @@ type releaseResult struct {
 }
 
 func checkWith(client *http.Client) (Info, bool, bool) {
-	// dev 构建没有版本号可比，直接静默，不发无意义的 API 请求。
+
 	if !IsReleaseVersion() {
 		return Info{}, false, false
 	}
 	r := fetchRelease(client, API)
-	// 仅在默认加速地址本身不可用时回退官方，用户自定义的地址不绕开。
+
 	if r.failed && API == defaultAPI {
 		r = fetchRelease(client, officialAPI)
 	}
@@ -181,7 +158,6 @@ func fetchRelease(client *http.Client, api string) releaseResult {
 	return releaseResult{info: info, ok: true}
 }
 
-// countingReader 每读到一块就回调 (已下载字节, 总字节；未知为 -1)。
 type countingReader struct {
 	r     io.Reader
 	got   int64
@@ -200,8 +176,6 @@ func (c *countingReader) Read(p []byte) (int, error) {
 	return n, err
 }
 
-// fetchAsset 把资产流式写入 f，返回实收字节数与 Content-Length（未知为 -1）。
-// 多读一个字节，用来识别「恰好被上限截断」的情况。
 func fetchAsset(client *http.Client, urlStr string, f *os.File, onProgress func(int64, int64)) (int64, int64, error) {
 	req, err := http.NewRequest(http.MethodGet, urlStr, nil)
 	if err != nil {
@@ -234,7 +208,6 @@ func fetchAsset(client *http.Client, urlStr string, f *os.File, onProgress func(
 	return n, declared, err
 }
 
-// Download 下载新版本、校验完整性与 sha256，然后替换当前可执行文件。
 func Download(info Info, onProgress func(int64, int64)) Result {
 	exe, err := os.Executable()
 	if err != nil {
@@ -243,7 +216,6 @@ func Download(info Info, onProgress func(int64, int64)) Result {
 	return downloadTo(info, exe, onProgress)
 }
 
-// downloadTo 把 exe 参数抽出来，便于在临时目录里验证整条安装链路而不动测试进程自身。
 func downloadTo(info Info, exe string, onProgress func(int64, int64), clients ...*http.Client) Result {
 	dir := filepath.Dir(exe)
 	base := filepath.Base(exe)
@@ -263,7 +235,7 @@ func downloadTo(info Info, exe string, onProgress func(int64, int64), clients ..
 		return err == nil && n > 0 && n <= maxAssetLen &&
 			(declared < 0 || n == declared) && looksLikeExecutable(tmp)
 	}
-	// 加速域名不可用时剥掉前缀直连官方，再给一次机会；重试不回调进度，避免进度倒退。
+
 	if !valid() && strings.HasPrefix(info.URL, ProxyPrefix) {
 		if e := f.Truncate(0); e == nil {
 			if _, e := f.Seek(0, io.SeekStart); e == nil {
@@ -298,7 +270,6 @@ func newClient(timeout time.Duration) *http.Client {
 	}
 }
 
-// looksLikeExecutable 挡住「HTTP 200 但返回 HTML 错误页」这种情况。
 func looksLikeExecutable(path string) bool {
 	f, err := os.Open(path)
 	if err != nil {
@@ -338,7 +309,6 @@ func fetchChecksums(client *http.Client, url string) ([]byte, bool) {
 	return body, err == nil
 }
 
-// checksumMatches 用 release 附带的 checksums.txt 校验下载文件；没有对应行时视为通过。
 func checksumMatches(client *http.Client, url, asset, path string) bool {
 	body, ok := fetchChecksums(client, url)
 	if !ok && strings.HasPrefix(url, ProxyPrefix) {
@@ -356,7 +326,7 @@ func checksumMatches(client *http.Client, url, asset, path string) bool {
 		}
 	}
 	if want == "" {
-		return true // 清单里没有该资产，不强行要求
+		return true
 	}
 	got, err := fileSHA256(path)
 	return err == nil && got == want
@@ -375,23 +345,20 @@ func fileSHA256(path string) (string, error) {
 	return hex.EncodeToString(h.Sum(nil)), nil
 }
 
-// install 把校验过的临时文件替换成当前可执行文件。
-// Unix 直接覆盖；Windows 运行中的 exe 不能直接覆盖，先改名 .old 再放入新文件，
-// 任何一步失败都回滚，并把下载文件保留下来供手动替换。
 func install(tmp, exe, asset string) Result {
 	if err := os.Rename(tmp, exe); err == nil {
 		return Result{Path: exe, OK: true, Installed: true}
 	}
 	old := exe + ".old"
-	os.Remove(old) // 清掉上一轮可能残留的备份，忽略失败
+	os.Remove(old)
 	if err := os.Rename(exe, old); err != nil {
 		return keepAsAsset(tmp, filepath.Dir(tmp), asset)
 	}
 	if err := os.Rename(tmp, exe); err != nil {
-		os.Rename(old, exe) // 回滚，别让用户连旧版都没了
+		os.Rename(old, exe)
 		return keepAsAsset(tmp, filepath.Dir(tmp), asset)
 	}
-	os.Remove(old) // Windows 上可能删不掉运行中的旧文件，忽略
+	os.Remove(old)
 	return Result{Path: exe, OK: true, Installed: true}
 }
 
@@ -403,7 +370,6 @@ func keepAsAsset(tmp, dir, asset string) Result {
 	return Result{Path: dst, OK: true, Installed: false}
 }
 
-// Newer 判断 latest 是否比 current 新，只认 v?A.B[.C] 形式的数字版本号。
 func Newer(latest, current string) bool {
 	a, okA := parseVer(latest)
 	b, okB := parseVer(current)
@@ -435,5 +401,4 @@ func parseVer(s string) ([3]int, bool) {
 	return out, true
 }
 
-// DisplayVersion 用于关于页与日志。
 func DisplayVersion() string { return "WHAT_BB " + Version }

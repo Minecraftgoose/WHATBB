@@ -27,7 +27,6 @@ type applyResult struct {
 
 var lastUpdate update.Info
 
-// GET /api/update：只查不装。页面「检查更新」用。
 func handleUpdateCheck(w http.ResponseWriter, r *http.Request) {
 	writeJSON := func(s updateStatus) {
 		w.Header().Set("Content-Type", "application/json; charset=utf-8")
@@ -54,7 +53,6 @@ func handleUpdateCheck(w http.ResponseWriter, r *http.Request) {
 	writeJSON(s)
 }
 
-// POST /api/update/apply：重新查一次（不接受页面传 URL），下载、校验并替换。
 func handleUpdateApply(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodPost {
 		http.Error(w, "POST only", http.StatusMethodNotAllowed)

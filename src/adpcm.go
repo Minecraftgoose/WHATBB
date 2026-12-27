@@ -1,8 +1,5 @@
 package main
 
-// IMA ADPCM 16 kHz / 40 ms / 640 采样 / 326 字节帧
-// 与 APK 内 ImaAdpcmCodec 逐字节对齐（步长表、索引表、nibble 顺序、predictor 写法）
-
 var indexTable = [16]int{-1, -1, -1, -1, 2, 4, 6, 8, -1, -1, -1, -1, 2, 4, 6, 8}
 
 var stepTable = [89]int{

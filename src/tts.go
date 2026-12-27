@@ -1,10 +1,5 @@
 package main
 
-// Edge 神经语音（Read Aloud）合成：不依赖浏览器语音包，纯标准库。
-// 协议与 edge-tts 一致：wss://speech.platform.bing.com/.../readaloud/edge/v1
-// 发 speech.config + ssml，收 Path:audio 二进制分片拼 mp3，到 Path:turn.end 结束。
-// Sec-MS-GEC 是服务端的时间令牌（5 分钟窗口），按官方算法 SHA256 生成。
-
 import (
 	"context"
 	"crypto/sha256"
@@ -55,7 +50,7 @@ var (
 func secMSGE() string {
 	ticks := float64(time.Now().Unix()) + 11644473600
 	ticks -= math.Mod(ticks, 300)
-	ticks *= 1e7 // 100ns ticks
+	ticks *= 1e7
 	sum := sha256.Sum256([]byte(fmt.Sprintf("%.0f%s", ticks, ttsToken)))
 	return strings.ToUpper(hex.EncodeToString(sum[:]))
 }
@@ -72,7 +67,6 @@ func ttsStamp() string {
 	return time.Now().UTC().Format("Mon Jan 02 2006 15:04:05") + " GMT+0000 (Coordinated Universal Time)"
 }
 
-// sendMasked：客户端帧必须掩码（wsConn.send 是服务端侧、不带掩码）
 func sendMasked(c net.Conn, op byte, p []byte) error {
 	h := []byte{0x80 | op}
 	n := len(p)
@@ -228,7 +222,7 @@ func ttsGet(text, voice string) ([]byte, error) {
 	delete(ttsBusy, key)
 	if err == nil {
 		ttsCache[key] = ttsCacheEnt{mp3: mp3, at: time.Now()}
-		// 只留最近 24 条，避免长时间挂着无限增长
+
 		if len(ttsCache) > 24 {
 			old := ""
 			var ot time.Time

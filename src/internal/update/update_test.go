@@ -8,7 +8,7 @@ import (
 func TestProxyURL(t *testing.T) {
 	cases := map[string]string{
 		"https://github.com/Minecraftgoose/WHATBB/releases/download/v1.7.0/WHAT_BB-windows-amd64.exe": ProxyPrefix + "https://github.com/Minecraftgoose/WHATBB/releases/download/v1.7.0/WHAT_BB-windows-amd64.exe",
-		"https://api.github.com/repos/Minecraftgoose/WHATBB/releases/latest":                              ProxyPrefix + "https://api.github.com/repos/Minecraftgoose/WHATBB/releases/latest",
+		"https://api.github.com/repos/Minecraftgoose/WHATBB/releases/latest":                          ProxyPrefix + "https://api.github.com/repos/Minecraftgoose/WHATBB/releases/latest",
 		"http://127.0.0.1:19778/asset":       "http://127.0.0.1:19778/asset",
 		ProxyPrefix + "https://github.com/x": ProxyPrefix + "https://github.com/x",
 	}
@@ -50,7 +50,7 @@ func TestAssetName(t *testing.T) {
 }
 
 func TestDefaultVersionIsDev(t *testing.T) {
-	// 源码里不放具体版本号：非 workflow 注入时必须是 dev，不参与更新检查。
+
 	if Version != "dev" || IsReleaseVersion() {
 		t.Fatalf("Version = %q, want dev", Version)
 	}

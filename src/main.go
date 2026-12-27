@@ -1,6 +1,3 @@
-// WHAT BB · Go + 127.0.0.1 一键版
-// 单 exe：内嵌页面 + 本地静态服务 + WebSocket 转发（自定义 UA）。
-// 纯标准库、CGO_ENABLED=0、Go 1.20.14（最后支持 Win7 的分支）。
 package main
 
 import (
@@ -26,11 +23,18 @@ import (
 //go:embed index.html
 var pageHTML []byte
 
+func uiVersion() string {
+	if update.IsReleaseVersion() {
+		return "v" + update.Version
+	}
+	return "dev"
+}
+
+var pageBytes = []byte(strings.ReplaceAll(string(pageHTML), "__WHATBB_VERSION__", uiVersion()))
+
 //go:embed cacert.pem
 var caPEM []byte
 
-// 网站图标：APK 的 ic_launcher 提取后转的 64x64 PNG
-//
 //go:embed favicon.png
 var faviconPNG []byte
 
@@ -113,8 +117,8 @@ func main() {
 			}
 			w.Header().Set("Content-Type", "text/html; charset=utf-8")
 			w.Header().Set("Cache-Control", "no-store")
-			w.Header().Set("Content-Length", fmt.Sprint(len(pageHTML)))
-			w.Write(pageHTML)
+			w.Header().Set("Content-Length", fmt.Sprint(len(pageBytes)))
+			w.Write(pageBytes)
 		})
 		if err := http.Serve(hp, mux); err != nil {
 			fail("网页服务异常: " + err.Error())
@@ -122,15 +126,12 @@ func main() {
 	}()
 
 	page := fmt.Sprintf("http://127.0.0.1:%d/?auto=1&ws=%d", httpPort, wsPort)
-	// 等 listener 稳定再开浏览器
+
 	time.Sleep(300 * time.Millisecond)
 	openBrowser(page)
 
-	// 主 goroutine 交给托盘消息循环（非 Windows 平台上退化为常驻）
 	runLoop(page)
 }
-
-// ---------- HTTP 头读取 / 101 握手 ----------
 
 func readHeaders(c net.Conn, d time.Duration) (string, []byte, error) {
 	_ = c.SetReadDeadline(time.Now().Add(d))
@@ -187,8 +188,6 @@ func ok101(key string) []byte {
 		"Sec-WebSocket-Accept: " + acc + "\r\n\r\n")
 }
 
-// ---------- WS 接入 ----------
-
 func serveWS(ln net.Listener) {
 	for {
 		c, err := ln.Accept()
@@ -211,8 +210,7 @@ func handleBrowser(c net.Conn) {
 	}
 	up, upRest, err := tryUpstream()
 	if err != nil {
-		// 连不上真实中继就拒绝握手：浏览器 onclose 会按指数退避重连，
-		// 不伪造任何本地服务/数据。
+
 		_, _ = c.Write([]byte("HTTP/1.1 503 Service Unavailable\r\n" +
 			"Content-Length: 0\r\nConnection: close\r\n\r\n"))
 		return
@@ -248,8 +246,6 @@ func closeBoth(cs ...net.Conn) {
 		}
 	}
 }
-
-// ---------- 上游（带 UA、自带 CA、超时） ----------
 
 func tryUpstream() (net.Conn, []byte, error) {
 	upMu.Lock()
