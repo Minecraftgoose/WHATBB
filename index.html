@@ -1,0 +1,1837 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>WHAT BB · UHF·FM·BB v1.6.13</title>
+<link rel="icon" type="image/png" href="/favicon.png">
+<link rel="apple-touch-icon" href="/favicon.png">
+<style>
+/* RadioColors：APK classes3.dex -> Lcom/whatbb/walkie/ui/RadioColors; 逐值还原 */
+:root{
+  --chassis-dark:#14171A; --chassis:#1E2227; --chassis-light:#2A2F36;
+  --bezel:#0E1013; --metal:#3E454F; --screw:#525A66;
+  --lcd-bg:#A7BE7A; --lcd-bg-active:#B7CE8A; --lcd-ink:#172413; --lcd-muted:#425437;
+  --off-bg:#39403A; --off-ink:#232824;
+  --orange-top:#FF6D3A; --orange-mid:#FF521B; --orange-bottom:#C63208;
+  --led-tx:#FF2E2E; --led-rx:#1CE86B; --led-amber:#FFB800; --led-off:#2A2E33;
+  --key-top:#323840; --key-bottom:#21262C; --key-pressed:#181C21;
+  --key-text:#E8ECEF; --key-sub:#939DA8;
+  /* 按键边长 ks 与四向统一间距 kg：键盘方阵宽 3*ks+4*kg，高 4*ks+5*kg */
+  --ks:52px; --kg:14px;
+}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%}
+body{
+  background:radial-gradient(1100px 800px at 50% -8%,#2b3138 0%,#0b0d10 72%);
+  font-family:ui-monospace,"SFMono-Regular",Menlo,Consolas,"WenQuanYi Micro Hei",monospace;
+  display:flex;align-items:flex-start;justify-content:center;padding:20px 12px 56px;
+  -webkit-user-select:none;user-select:none;color:var(--key-text);
+}
+.mono{font-family:ui-monospace,"SFMono-Regular",Menlo,Consolas,monospace}
+
+/* armoured shell + SideGripRail */
+.rig{position:relative;width:100%;max-width:430px;
+  background:linear-gradient(168deg,var(--chassis-light) 0%,var(--chassis) 16%,var(--chassis) 78%,var(--chassis-dark) 100%);
+  border:1px solid #454c55;border-radius:26px 26px 30px 30px;
+  box-shadow:0 30px 70px #000c,inset 0 2px 0 #ffffff14,inset 0 -4px 10px #0009,
+             inset 3px 0 6px #ffffff08,inset -3px 0 6px #0008;
+  padding:14px 16px 18px}
+.rig:before{content:"";position:absolute;inset:5px;border:1px solid #ffffff08;border-radius:22px;pointer-events:none}
+.grip{position:absolute;top:64px;bottom:64px;width:9px;border-radius:5px;
+  background:repeating-linear-gradient(180deg,#111418 0 4px,#2b3038 4px 8px);
+  box-shadow:inset 0 0 3px #000a,0 1px 0 #ffffff10}
+.grip.l{left:3px}.grip.r{right:3px}
+.screw{position:absolute;width:9px;height:9px;border-radius:50%;
+  background:radial-gradient(circle at 35% 30%,#7c8693,var(--screw) 60%,#20262c);
+  box-shadow:inset 0 0 2px #000,0 1px 1px #0008}
+.screw:after{content:"";position:absolute;left:1.5px;right:1.5px;top:4px;height:1px;background:#1a1f24;transform:rotate(38deg)}
+.screw.tl{top:9px;left:10px}.screw.tr{top:9px;right:10px}
+.screw.bl{bottom:9px;left:10px}.screw.br{bottom:9px;right:10px}
+
+/* RadioTopDeck */
+.deck{display:flex;align-items:center;gap:10px;padding:2px 4px 12px}
+.plate{flex:1;min-width:0;background:linear-gradient(180deg,#3d444d,#252a31 58%,#1a1e23);
+  border:1px solid #4b535d;border-radius:6px;padding:7px 10px 6px;
+  box-shadow:inset 0 1px 0 #ffffff20,0 2px 3px #0008}
+.plate .brand{font-size:15px;font-weight:800;letter-spacing:3px;color:#e9edf1;text-shadow:0 1px 1px #000}
+.plate .brand i{font-style:normal;color:var(--orange-top);margin-right:5px;font-size:13px}
+.plate .legend{font-size:9px;letter-spacing:1.4px;color:#98a2ae;margin-top:3px;text-shadow:0 1px 0 #000}
+.deck-right{display:flex;flex-direction:column;align-items:flex-end;gap:6px}
+.setbtn{background:linear-gradient(180deg,#3a424b,#23282e);border:1px solid #4d5661;color:#c7ced6;
+  border-radius:5px;font:inherit;font-size:10px;padding:5px 9px;cursor:pointer;letter-spacing:1px}
+.setbtn:hover{background:#454e58}
+.switch{width:104px;height:26px;border-radius:5px;background:#0c0e11;border:1px solid #414952;
+  box-shadow:inset 0 2px 5px #000c;position:relative;display:flex;cursor:pointer;padding:2px}
+.switch .lbl{flex:1;text-align:center;font-size:9px;line-height:20px;color:#7d8792;letter-spacing:.5px;z-index:1}
+.switch .lbl.act{color:#fff;text-shadow:0 0 5px #ffffff80}
+.switch .slider{position:absolute;top:2px;left:68px;width:32px;height:20px;border-radius:3px;
+  background:linear-gradient(180deg,#5a636e,#343c45);box-shadow:0 1px 3px #000b,inset 0 1px 0 #ffffff40;
+  transition:left .16s ease}
+.switch[data-p="off"] .slider{left:2px}.switch[data-p="mute"] .slider{left:35px}.switch[data-p="on"] .slider{left:68px}
+
+/* RadioLcdDisplay */
+.bezel{background:linear-gradient(180deg,#080a0c,var(--bezel) 40%,#161a1f);
+  border:1px solid #39414a;border-radius:9px;padding:9px;
+  box-shadow:0 3px 8px #000a,inset 0 3px 9px #000,inset 0 -1px 0 #ffffff10;position:relative}
+.bezel .screw{width:7px;height:7px}.bezel .screw.tl{top:1px;left:1px}.bezel .screw.tr{top:1px;right:1px}
+.bezel .screw.bl{bottom:1px;left:1px}.bezel .screw.br{bottom:1px;right:1px}
+.lcd{position:relative;overflow:hidden;min-height:186px;padding:9px 11px 8px;border-radius:4px;
+  background:linear-gradient(178deg,var(--lcd-bg-active),var(--lcd-bg) 58%,#9db471);
+  color:var(--lcd-ink);text-shadow:0 1px 0 #ffffff40;
+  box-shadow:inset 0 2px 12px #4a632a80,inset 0 0 0 1px #ffffff30;
+  font-family:ui-monospace,"SFMono-Regular",Menlo,Consolas,monospace}
+.lcd:after{content:"";position:absolute;inset:0;pointer-events:none;
+  background:repeating-linear-gradient(0deg,#0000000a 0 1px,transparent 1px 3px)}
+.lcd.off{background:linear-gradient(178deg,#414940,var(--off-bg));color:var(--off-ink);box-shadow:inset 0 2px 12px #0006}
+.lcd-row{display:flex;align-items:center;justify-content:space-between;gap:8px;line-height:1.45}
+.lcd-status{font-size:11px;font-weight:700;letter-spacing:1px;white-space:nowrap}
+.lcd-right{display:flex;align-items:center;gap:7px;font-size:10px;white-space:nowrap}
+.bars{display:flex;gap:2px;align-items:flex-end;height:13px}
+.bars i{width:3px;background:currentColor;opacity:.25;border-radius:1px}
+.bars i:nth-child(1){height:4px}.bars i:nth-child(2){height:7px}
+.bars i:nth-child(3){height:10px}.bars i:nth-child(4){height:13px}
+.bars i.act{opacity:1}
+.lcd-hr{height:1px;background:currentColor;opacity:.28;margin:6px 0}
+.lcd-id{font-size:10px;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.lcd-id b{font-size:13px;letter-spacing:3px}
+.mini-btn{border:1px solid currentColor;border-radius:2px;padding:1px 5px;font-size:9px;cursor:pointer;opacity:.8;background:none;color:inherit;font-family:inherit}
+.mini-btn:hover{opacity:1;background:#ffffff30}
+.lcd-main{font-size:26px;font-weight:800;letter-spacing:5px;line-height:1.35;white-space:nowrap;
+  overflow:hidden;text-overflow:ellipsis;margin:3px 0 0}
+.lcd-main .cursor{opacity:.55;animation:blink 1s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+.lcd-sub{font-size:10px;opacity:.82;min-height:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lcd-mode{display:flex;gap:4px;margin-top:7px;flex-wrap:wrap;align-items:center}
+.lcd-mode .seg{border:1px solid currentColor;opacity:.5;border-radius:2px;padding:2px 6px;font-size:9px;cursor:pointer;background:none;color:inherit;font-family:inherit}
+.lcd-mode .seg.act{opacity:1;background:#ffffff38;box-shadow:inset 0 0 0 1px #0002}
+.lcd-mode .spacer{flex:1}
+.vu{margin-top:8px;display:flex;align-items:center;gap:6px;font-size:9px}
+.vu .tag{width:22px;opacity:.75}
+.vu .track{flex:1;height:6px;border:1px solid currentColor;opacity:.75;position:relative;border-radius:1px;overflow:hidden}
+.vu .track i{position:absolute;left:0;top:0;bottom:0;background:currentColor;width:0%;transition:width .08s linear;opacity:.85}
+.vu .track:after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(90deg,transparent 0 7px,currentColor 7px 8px);opacity:.35}
+.lcd-foot{margin-top:7px;font-size:9.5px;display:flex;justify-content:space-between;gap:8px;opacity:.85}
+.lcd-foot span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* signalLamp + SpeakerGrillePanel */
+.midbar{display:flex;align-items:center;gap:10px;margin:11px 4px 9px}
+.led{width:11px;height:11px;border-radius:50%;background:var(--led-off);box-shadow:inset 0 1px 2px #000a,0 0 0 3px #0b0d10;
+  transition:background .2s,box-shadow .2s;flex:none}
+.led.tx{background:var(--led-tx);box-shadow:0 0 12px var(--led-tx),0 0 0 3px #0b0d10}
+.led.rx{background:var(--led-rx);box-shadow:0 0 12px var(--led-rx),0 0 0 3px #0b0d10}
+.led.wait{background:var(--led-amber);box-shadow:0 0 10px var(--led-amber),0 0 0 3px #0b0d10}
+.led-tag{font-size:9px;color:#8d97a2;letter-spacing:1px;white-space:nowrap}
+.grille{flex:1;height:22px;border-radius:4px;border:1px solid #3a424b;
+  background:repeating-linear-gradient(90deg,#0a0c0e 0 2px,#242a31 2px 4px);
+  box-shadow:inset 0 2px 5px #000c;position:relative;overflow:hidden}
+.grille:after{content:"";position:absolute;inset:0;background:radial-gradient(ellipse at 50% -40%,#ffffff12,transparent 70%)}
+
+/* RadioFunctionToolbar */
+#deckArea{height:clamp(278px,38vh,420px);min-height:0}
+.toolbar{display:flex;gap:6px;margin:0 3px 10px}
+.fn{flex:1;background:linear-gradient(180deg,#3b434c,#242a30);border:1px solid #4a535d;border-radius:5px;
+  color:#cbd3db;font:inherit;font-size:10px;padding:7px 4px;cursor:pointer;letter-spacing:.5px;
+  box-shadow:0 2px 0 #0e1114,inset 0 1px 0 #ffffff18;position:relative}
+.fn:active{transform:translateY(2px);box-shadow:none}
+.fn.act{background:linear-gradient(180deg,#2f4a34,#1e3525);border-color:#4c8b60;color:#dff0e2}
+.fn .badge{position:absolute;top:-5px;right:-3px;background:var(--orange-mid);color:#fff;
+  font-size:8px;border-radius:6px;padding:1px 4px;box-shadow:0 1px 3px #0008}
+
+/* RadioNumericKeypad / TactileKeyButton
+   四向间距严格相等：方阵 padding 上下左右 = kg，
+   行间 space-between 均分 = kg，行内 space-between 均分 = kg。 */
+.keybed{width:calc(3*var(--ks) + 4*var(--kg));height:calc(4*var(--ks) + 5*var(--kg));
+  padding:var(--kg);margin:auto;display:flex;flex-direction:column;
+  justify-content:space-between;flex:0 0 auto}
+.keyrow{display:flex;gap:var(--kg);justify-content:space-between;flex:0 0 auto}
+.key{flex:0 0 auto;width:var(--ks);height:var(--ks);border-radius:calc(var(--ks) * .25);cursor:pointer;
+  background:linear-gradient(180deg,var(--key-top),var(--key-bottom));
+  border:1px solid #4b535d;border-bottom:3px solid #101317;
+  box-shadow:0 3px 4px #0009,inset 0 1px 0 #ffffff20;
+  color:var(--key-text);font-family:inherit;display:flex;flex-direction:column;
+  align-items:center;justify-content:center;line-height:1.1;transition:transform .05s,background .05s}
+.key:active,.key.down{transform:translateY(2px);border-bottom-width:1px;
+  background:linear-gradient(180deg,var(--key-pressed),#20262c);box-shadow:inset 0 2px 5px #000c}
+.key .k{font-size:calc(var(--ks) * .32);font-weight:700;letter-spacing:1px;white-space:nowrap}
+.key .s{font-size:calc(var(--ks) * .14);color:var(--key-sub);letter-spacing:1.2px;margin-top:1px;white-space:nowrap}
+.key.act{background:linear-gradient(180deg,#232a2f,#171c21);border-color:#3a424b}
+.key.act .k{font-size:calc(var(--ks) * .21);letter-spacing:0;color:#d9a48a}
+.key.act .s{font-size:calc(var(--ks) * .16)}
+
+/* RadioMemoryBankPanel（联系人 / 寻呼台 / 历史） */
+.bank{height:100%;display:flex;flex-direction:column;min-height:0;overflow:hidden}
+.bank-head{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:8px}
+.bank-head .t{font-size:11px;color:#cbd3db;letter-spacing:1px}
+.bank-tabs{display:flex;gap:4px;margin-bottom:8px}
+.bank-tabs button{flex:1;background:#1a1f24;border:1px solid #3d454e;color:#9ba5af;border-radius:4px;
+  font:inherit;font-size:10px;padding:6px 2px;cursor:pointer}
+.bank-tabs button.act{background:#2f4a34;border-color:#4c8b60;color:#dff0e2}
+.bank-list{flex:1;min-height:0;height:auto;overflow:auto;display:flex;flex-direction:column;gap:5px}
+.tile{display:flex;align-items:center;gap:8px;background:linear-gradient(180deg,#2b323b,#1e2329);
+  border:1px solid #414a54;border-radius:5px;padding:7px 8px;cursor:pointer}
+.tile:hover{border-color:#5c6874;background:linear-gradient(180deg,#333b45,#232930)}
+.tile .dot{width:7px;height:7px;border-radius:50%;background:#6a727c;flex:none}
+.tile .dot.on{background:var(--led-rx);box-shadow:0 0 7px var(--led-rx)}
+.tile .dot.busy{background:var(--led-amber)}
+.tile .dot.mute{background:#8b93a0}
+.tile .num{font-size:13px;font-weight:700;letter-spacing:2px;color:#e8ecef;min-width:74px}
+.tile .nm{font-size:10px;color:#aeb8c2;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tile .st{font-size:9px;color:#8f99a3;white-space:nowrap}
+.tile .act{background:none;border:1px solid #4c5862;color:#c3ccd5;border-radius:3px;
+  font:inherit;font-size:9px;padding:3px 5px;cursor:pointer}
+.tile .act:hover{border-color:var(--orange-top);color:#ffd0bb}
+.bank-empty{font-size:10px;color:#7c8792;text-align:center;padding:32px 8px;line-height:1.8}
+.bank-foot{font-size:9px;color:#79838d;margin-top:8px;line-height:1.6}
+
+/* OversizedPttButton */
+.ptt-wrap{margin:6px 3px 0;padding:0}
+.ptt{width:100%;height:58px;border:1px solid #ff8a55;border-radius:9px;cursor:pointer;
+  background:linear-gradient(180deg,var(--orange-top) 0%,var(--orange-mid) 45%,var(--orange-bottom) 100%);
+  color:#fff;font:inherit;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  box-shadow:0 6px 0 #7d1f06,0 10px 18px #0009,inset 0 2px 0 #ffffff55;
+  transition:transform .06s,box-shadow .06s,filter .1s;touch-action:none;gap:5px}
+.ptt:active,.ptt.down{transform:translateY(5px);box-shadow:0 1px 0 #7d1f06,0 3px 10px #0009,inset 0 2px 9px #0006;filter:brightness(1.1)}
+.ptt:disabled{filter:grayscale(.7) brightness(.6);cursor:not-allowed}
+.ptt .t{font-size:20px;font-weight:800;letter-spacing:4px;text-shadow:0 1px 2px #0006}
+.ptt .u{font-size:9px;letter-spacing:2px;opacity:.9}
+.foot{display:flex;justify-content:space-between;margin:7px 5px 0;font-size:9px;color:#7c8691;letter-spacing:1px}
+
+/* 对话框（WalkieDialogs 风格） */
+.mask{position:fixed;inset:0;background:#000c;opacity:0;pointer-events:none;transition:opacity .18s;z-index:19}
+.mask.open{opacity:1;pointer-events:auto}
+.modal{position:fixed;z-index:20;left:50%;top:50%;transform:translate(-50%,-48%) scale(.97);
+  width:min(440px,94vw);max-height:86vh;overflow:auto;opacity:0;pointer-events:none;
+  background:linear-gradient(178deg,#A7BE7A,#9db471);color:#172413;
+  border:6px solid #0E1013;border-radius:10px;
+  box-shadow:0 0 0 1px #4a535d,0 26px 60px #000c,inset 0 2px 12px #4a632a80;
+  transition:opacity .18s,transform .18s;padding:12px}
+.modal.open{opacity:1;pointer-events:auto;transform:translate(-50%,-50%) scale(1)}
+.modal.dark{background:linear-gradient(180deg,#252b32,#15191e);color:#e2e8ee;border-color:#0E1013}
+.modal h2{font-size:14px;letter-spacing:2px;margin:0 0 3px;display:flex;justify-content:space-between;align-items:center}
+.modal .sub{font-size:9px;letter-spacing:1.4px;opacity:.7;margin-bottom:10px}
+.modal .hr{height:1px;background:currentColor;opacity:.3;margin:8px 0}
+.x{background:none;border:1px solid currentColor;color:inherit;border-radius:3px;font:inherit;
+  font-size:10px;padding:3px 8px;cursor:pointer;opacity:.8}
+.x:hover{opacity:1}
+.mrow{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}
+.mbtn{flex:1;min-width:64px;background:#ffffff30;border:1px solid currentColor;color:inherit;
+  border-radius:3px;font:inherit;font-size:10px;padding:6px 4px;cursor:pointer}
+.mbtn.act{background:#172413;color:#b7ce8a;border-color:#172413}
+.modal.dark .mbtn{background:#1a1f24;border-color:#414a54;color:#cbd3db}
+.modal.dark .mbtn.act{background:#2f4a34;border-color:#4c8b60;color:#dff0e2}
+.mbtn:hover{filter:brightness(1.1)}
+.minput{width:100%;background:#ffffff55;border:1px solid currentColor;color:inherit;border-radius:3px;
+  font:inherit;font-size:12px;padding:8px;outline:none}
+.modal.dark .minput{background:#0b0e11;border-color:#3d454e;color:#e2e8ee}
+.minput::placeholder{opacity:.55}
+textarea.minput{resize:vertical;min-height:66px;line-height:1.6}
+.mlabel{font-size:10px;opacity:.85;margin:7px 0 4px;display:block}
+.mstate{font-size:10px;line-height:1.7;opacity:.9;margin:6px 0;min-height:17px}
+.chips{display:flex;flex-wrap:wrap;gap:4px;margin:6px 0}
+.chip{background:#ffffff30;border:1px solid currentColor;border-radius:3px;font:inherit;
+  font-size:10px;padding:4px 7px;cursor:pointer;color:inherit}
+.modal.dark .chip{background:#1a1f24;border-color:#414a54;color:#cbd3db}
+.pmsg{border:1px solid currentColor;border-radius:3px;padding:7px 8px;margin-bottom:6px;font-size:11px;line-height:1.6}
+.pmsg .h{font-size:9px;opacity:.72;display:flex;justify-content:space-between;margin-bottom:4px}
+.pmsg .b{word-break:break-all;white-space:pre-wrap}
+.pmsg.unread{border-left:4px solid var(--orange-mid)}
+.plist{height:210px;overflow:auto;margin-bottom:8px}
+.pager-num{font-size:9px;opacity:.7;text-align:right}
+.mfoot{display:flex;gap:5px;flex-wrap:wrap;margin-top:8px}
+
+/* 设置抽屉 */
+.drawer{position:fixed;top:0;right:0;bottom:0;width:min(380px,92vw);
+  background:linear-gradient(180deg,#252b32,#15191e);border-left:1px solid #4a535d;
+  box-shadow:-14px 0 40px #000b;z-index:21;transform:translateX(102%);
+  transition:transform .22s ease;overflow:auto;padding:16px}
+.drawer.open{transform:translateX(0)}
+.drawer h2{font-size:13px;letter-spacing:2px;margin:0 0 14px;color:#e6ebf0;display:flex;justify-content:space-between}
+.grp{background:#101418;border:1px solid #333b44;border-radius:7px;padding:11px;margin-bottom:11px}
+.grp h3{font-size:10px;color:#8f99a3;letter-spacing:1.5px;margin:0 0 9px;font-weight:400}
+.fld{display:block;font-size:10px;color:#98a2ac;margin-bottom:9px}
+.fld input{width:100%;margin-top:4px;background:#0b0e11;border:1px solid #3d454e;color:#e2e8ee;
+  border-radius:4px;padding:7px 8px;font:inherit;font-size:11px;outline:none}
+.fld input:focus{border-color:var(--orange-top)}
+.btn{width:100%;background:linear-gradient(180deg,#3b434c,#242a30);border:1px solid #4a535d;color:#d5dce3;
+  border-radius:5px;padding:8px;font:inherit;font-size:11px;cursor:pointer;margin-top:4px;letter-spacing:1px}
+.btn.primary{background:linear-gradient(180deg,#3a7a4c,#245235);border-color:#4c8b60;color:#e2f2e6}
+.btn.danger{background:linear-gradient(180deg,#6b332b,#45211c);border-color:#8e473c;color:#f4d6d0}
+.chk{display:flex;align-items:center;gap:7px;font-size:10px;color:#98a2ac}
+.chk input{accent-color:var(--orange-top)}
+.log{background:#080a0c;border:1px solid #2c343c;border-radius:5px;padding:8px;height:140px;overflow:auto;
+  font-size:10px;line-height:1.7;color:#9ca6af;user-select:text}
+.log div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.log .t{color:#667079;margin-right:5px}.log .g{color:#8fd89e}.log .w{color:#e8c07a}.log .e{color:#f08c7c}
+.note{font-size:9.5px;color:#79838d;line-height:1.7;margin:8px 0 0}
+
+/* ===== SettingsFrame / SettingsBar / SettingPage（APK SettingsNavigation.kt） ===== */
+.drawer{width:min(420px,94vw);padding:0;display:flex;flex-direction:column}
+.setbar{display:flex;align-items:center;gap:10px;padding:11px 14px;border-bottom:1px solid #39414a;
+  background:linear-gradient(180deg,#2b323b,#1e2329);flex:none}
+.setbar .bk{background:none;border:1px solid #4b535d;color:#cbd3db;border-radius:4px;
+  font:inherit;font-size:10px;padding:4px 9px;cursor:pointer;letter-spacing:1px}
+.setbar .bk:hover{border-color:var(--orange-top);color:#ffd0bb}
+.setbar .tt{flex:1;font-size:13px;letter-spacing:2px;color:#e6ebf0;font-weight:700}
+.setbar .v{font-size:9px;color:#8f99a3;letter-spacing:1px}
+.setbody{overflow:auto;flex:1;padding:12px 14px 20px}
+.setpage{display:none}.setpage.act{display:block}
+.sethead{background:linear-gradient(178deg,#A7BE7A,#9db471);color:#172413;border-radius:5px;
+  padding:10px 11px;margin-bottom:12px;box-shadow:inset 0 2px 10px #4a632a80}
+.sethead .l1{font-size:12px;font-weight:800;letter-spacing:2px}
+.sethead .l2{font-size:10px;margin-top:4px;opacity:.85;display:flex;justify-content:space-between}
+.sethead .l3{font-size:9px;margin-top:7px;letter-spacing:1px;opacity:.8;
+  border-top:1px solid #17241355;padding-top:6px;display:flex;justify-content:space-between}
+.sethead .beta{background:#172413;color:#b7ce8a;border-radius:2px;padding:1px 5px;font-size:8px}
+.setgroup{font-size:9px;color:#8f99a3;letter-spacing:2px;margin:12px 2px 5px}
+.setgroup:first-child{margin-top:0}
+.setlist{background:#101418;border:1px solid #333b44;border-radius:6px;overflow:hidden}
+.setitem{display:flex;align-items:center;gap:8px;padding:9px 10px;cursor:pointer;
+  border-bottom:1px solid #262c33;font-size:11px;color:#d5dce3}
+.setitem:last-child{border-bottom:0}
+.setitem:hover{background:#1b2229}
+.setitem .ic{width:18px;text-align:center;color:var(--orange-top);font-size:11px}
+.setitem .tx{flex:1;min-width:0}
+.setitem .sb{display:block;font-size:9px;color:#79838d;margin-top:2px;line-height:1.5}
+.setitem .ar{color:#79838d;font-size:12px}
+.setitem .val{font-size:9px;color:#8fd89e;letter-spacing:1px}
+.setmore{width:100%;background:none;border:1px dashed #3d454e;color:#9ba5af;border-radius:5px;
+  font:inherit;font-size:10px;padding:8px;cursor:pointer;margin-top:10px;letter-spacing:1px}
+.setrow{display:flex;align-items:center;gap:8px;padding:9px 10px;border-bottom:1px solid #262c33}
+.setrow:last-child{border-bottom:0}
+.setrow .tx{flex:1;min-width:0;font-size:11px;color:#d5dce3}
+.setrow .sb{display:block;font-size:9px;color:#79838d;margin-top:3px;line-height:1.6}
+.setrow .fld2{background:#0b0e11;border:1px solid #3d454e;color:#e2e8ee;border-radius:4px;
+  font:inherit;font-size:10px;padding:5px 7px;outline:none;max-width:150px}
+.setrow .fld2:focus{border-color:var(--orange-top)}
+.setrow .fld2.wide{max-width:none;width:100%}
+.setrow.widerow{flex-wrap:wrap}
+.setrow.widerow .tx{flex:0 0 100%}
+.setrow.widerow .fld2.wide{flex:0 0 100%;max-width:none}
+.sw2{position:relative;width:34px;height:19px;flex:none}
+.sw2 input{position:absolute;opacity:0;width:100%;height:100%;margin:0;cursor:pointer;z-index:2}
+.sw2 i{position:absolute;inset:0;border-radius:10px;background:#3a424b;border:1px solid #4b535d;transition:.16s}
+.sw2 i:after{content:"";position:absolute;top:2px;left:2px;width:13px;height:13px;border-radius:50%;
+  background:#98a2ac;transition:.16s}
+.sw2 input:checked + i{background:linear-gradient(180deg,#3a7a4c,#245235);border-color:#4c8b60}
+.sw2 input:checked + i:after{left:17px;background:#e2f2e6}
+.setrow.segrow{flex-wrap:wrap}
+.setrow.segrow .seg3{flex:0 0 100%;margin-top:6px}
+.seg3{display:flex;gap:5px;flex-wrap:wrap}
+.seg3 button{background:#1a1f24;border:1px solid #3d454e;color:#9ba5af;border-radius:3px;
+  font:inherit;font-size:10px;padding:7px 9px;cursor:pointer;flex:1;text-align:center}
+.seg3 button.act{background:#2f4a34;border-color:#4c8b60;color:#dff0e2}
+.setstat{font-size:9.5px;color:#8f99a3;line-height:1.7;margin:8px 2px}
+.setlog{background:#080a0c;border:1px solid #2c343c;border-radius:5px;padding:7px;height:120px;
+  overflow:auto;font-size:10px;line-height:1.7;color:#9ca6af;user-select:text;margin-top:6px}
+@media(max-width:390px){.drawer{width:94vw}.setrow .fld2{max-width:110px}}
+@media(max-width:390px){:root{--kg:10px}
+  .lcd-main{font-size:22px}.ptt{height:56px}.plate .brand{font-size:13px}}
+
+/* ============ 响应式：宽屏 / 横屏 ============
+   竖向机身在横屏上会又窄又长，所以宽屏改成左右两栏：
+   左栏 = 铭牌 + 绿屏 + 状态灯/网孔 + 功能栏
+   右栏 = 键盘/联系人面板 + PTT
+   DOM 结构不动，全部靠 grid 重排，JS 的 ID 引用零改动。 */
+@media (min-width:820px){
+  body{align-items:center;padding:16px;min-height:100vh}
+  .rig{max-width:1080px;width:100%;height:min(660px,calc(100vh - 32px));padding:16px 20px 18px;
+    display:grid;grid-template-columns:minmax(0,1.06fr) minmax(0,.94fr);
+    grid-template-areas:
+      "deck    deckArea"
+      "bezel   deckArea"
+      "midbar  deckArea"
+      "toolbar ptt"
+      "foot    foot";
+    grid-template-rows:auto minmax(0,1fr) auto auto auto;
+    column-gap:18px;row-gap:0;align-items:start}
+  .deck{grid-area:deck;padding:2px 4px 10px}
+  .bezel{grid-area:bezel;align-self:stretch;display:flex}
+  .midbar{grid-area:midbar;margin:11px 4px 9px;align-self:end}
+  .toolbar{grid-area:toolbar;align-self:center}
+  #deckArea{grid-area:deckArea;align-self:stretch;height:100%;min-height:0;overflow:hidden;display:flex;flex-direction:column}
+  .ptt-wrap{grid-area:ptt;margin:0 3px 0;align-self:end;padding:0}
+  .foot{grid-area:foot;margin:11px 5px 0}
+  .lcd{min-height:238px;flex:1;display:flex;flex-direction:column}
+  .lcd-main{font-size:34px;margin-top:6px}
+  .lcd-mode{margin-top:8px}
+  .lcd-foot{margin-top:auto}
+  :root{--kg:18px}
+  .keyrow{gap:var(--kg);justify-content:space-between}
+  .key{min-height:0;max-width:none;border-bottom-width:2px}
+  .bank{flex:1;height:auto;min-height:0}
+  .bank-list{height:auto;flex:1;min-height:0}
+  .ptt{height:96px}
+  .grip{top:80px;bottom:80px}
+}
+@media (min-width:820px) and (max-height:620px){
+  .rig{height:calc(100vh - 16px)}
+  .lcd{min-height:190px}.lcd-main{font-size:28px}
+  :root{--kg:13px}
+  .ptt{height:74px}
+  .deck{padding-bottom:6px}.bezel{padding:6px}
+  .midbar{margin:7px 4px 6px}.toolbar{margin-bottom:6px}
+}
+/* 手机横屏（矮且宽）：两栏 + 全站紧凑，靠滚动兜底 */
+@media (orientation:landscape) and (max-height:560px){
+  body{align-items:flex-start;padding:8px;min-height:100vh}
+  .rig{max-width:none;border-radius:18px;padding:10px 14px 12px;
+    height:calc(100vh - 16px);min-height:0;grid-template-rows:auto minmax(0,1fr) auto auto auto}
+  .plate .brand{font-size:13px}.plate .legend{font-size:8px}
+  .switch{width:88px;height:22px}.switch .lbl{line-height:16px;font-size:8px}
+  .switch .slider{height:16px;width:27px}
+  .switch[data-p="off"] .slider{left:2px}.switch[data-p="mute"] .slider{left:29px}.switch[data-p="on"] .slider{left:57px}
+  .lcd{min-height:0;padding:6px 9px}
+  .lcd-status{font-size:10px}.lcd-main{font-size:24px;margin-top:2px}
+  .lcd-hr{margin:3px 0}.lcd-mode{margin-top:4px}.vu{margin-top:4px}.lcd-foot{margin-top:4px}
+  .midbar{margin:6px 4px}.grille{height:16px}
+  .toolbar{align-self:end;margin-bottom:6px}.fn{padding:5px 3px;font-size:9px}
+  :root{--kg:8px}
+  .keyrow{gap:var(--kg);justify-content:space-between}
+  .key{min-height:0;border-bottom-width:2px}
+  .key.act .k{font-size:calc(var(--ks) * .25)}
+  .bank{padding:0;min-height:0}.bank-tabs{margin-bottom:4px}
+  .bank-tabs button{padding:4px 2px;font-size:9px}
+  .bank-list{min-height:0;height:auto;flex:1}
+  .tile{padding:4px 6px}.bank-empty{padding:10px 8px}
+  .ptt-wrap{margin:6px 3px 0;padding:0}.ptt{height:58px}
+  .ptt .t{font-size:16px}.ptt .u{font-size:8px}
+  .foot{margin:6px 5px 0}
+  .modal{width:min(560px,94vw);max-height:92vh}
+  .plist{height:150px}.log{height:100px}
+}
+/* ===== 设置项真生效：主题动效 ===== */
+body.no-effects .lcd:after{display:none}
+body.no-effects .lcd-main .cursor{animation:none;opacity:.55}
+body.no-effects .lcd:after{display:none}
+body.no-effects .lcd-main .cursor{animation:none;opacity:.55}
+}
+</style>
+</head>
+<body>
+<div class="rig">
+  <div class="grip l"></div><div class="grip r"></div>
+  <div class="screw tl"></div><div class="screw tr"></div><div class="screw bl"></div><div class="screw br"></div>
+
+  <!-- RadioTopDeck -->
+  <div class="deck">
+    <div class="plate">
+      <div class="brand"><i>☢</i>WHAT BB</div>
+      <div class="legend">UHF·FM·BB v1.6.13</div>
+    </div>
+    <div class="deck-right">
+      <button class="setbtn" id="btnSettings">设置</button>
+      <div class="switch" id="pwr" data-p="on">
+        <div class="slider"></div>
+        <div class="lbl" data-v="off">OFF</div>
+        <div class="lbl" data-v="mute">MUTE</div>
+        <div class="lbl act" data-v="on">ON</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- RadioLcdDisplay -->
+  <div class="bezel">
+    <div class="screw tl"></div><div class="screw tr"></div><div class="screw bl"></div><div class="screw br"></div>
+    <div class="lcd" id="lcd">
+      <div class="lcd-row">
+        <span class="lcd-status" id="stStatus">ONLINE 待机</span>
+        <span class="lcd-right">
+          <span id="stFm">FM▶</span><span id="stClock">--:--</span><span id="stOl">OL·</span>
+          <span class="bars" id="bars"><i></i><i></i><i></i><i></i></span>
+        </span>
+      </div>
+      <div class="lcd-hr"></div>
+      <div class="lcd-row lcd-id">
+        <span>本机号 <b id="stMyId">------</b></span>
+        <span class="spacer" style="flex:1"></span>
+        <button class="mini-btn" id="btnCopy">复制</button>
+      </div>
+      <div class="lcd-main" id="stMain">--- ---</div>
+      <div class="lcd-sub" id="stSub">输入 6 位对讲呼号</div>
+      <div class="lcd-mode">
+        <button class="seg act" data-mode="direct">单呼·6位</button>
+        <button class="seg" data-mode="channel">频道·4/5位</button>
+        <span class="spacer"></span>
+        <button class="mini-btn" id="btnSaveTarget">存号</button>
+      </div>
+      <div class="vu"><span class="tag">MIC</span><span class="track"><i id="vuTx"></i></span>
+        <span class="tag">SPK</span><span class="track"><i id="vuRx"></i></span></div>
+      <div class="lcd-foot"><span id="stFoot">准备就绪 · 输入6位号按住即讲</span><span id="stOnline">在线 --</span></div>
+    </div>
+  </div>
+
+  <!-- signalLamp + SpeakerGrillePanel -->
+  <div class="midbar">
+    <span class="led" id="led"></span><span class="led-tag" id="ledTag">STBY</span>
+    <div class="grille"></div><span class="led-tag">SPK</span>
+  </div>
+
+  <!-- RadioFunctionToolbar -->
+  <div class="toolbar">
+    <button class="fn" id="fnInbox">BB消息<span class="badge" id="unread" style="display:none">9+</span></button>
+    <button class="fn" id="fnCompose">发文字</button>
+    <button class="fn" id="fnContacts">联系人</button>
+    <button class="fn" id="fnPlaza">寻呼台</button>
+  </div>
+
+  <!-- RadioNumericKeypad / RadioMemoryBankPanel -->
+  <div id="deckArea">
+    <div class="keybed" id="keybed">
+      <div class="keyrow">
+        <button class="key" data-d="1"><span class="k">1</span><span class="s">ABC</span></button>
+        <button class="key" data-d="2"><span class="k">2</span><span class="s">DEF</span></button>
+        <button class="key" data-d="3"><span class="k">3</span><span class="s">GHI</span></button>
+      </div>
+      <div class="keyrow">
+        <button class="key" data-d="4"><span class="k">4</span><span class="s">JKL</span></button>
+        <button class="key" data-d="5"><span class="k">5</span><span class="s">MNO</span></button>
+        <button class="key" data-d="6"><span class="k">6</span><span class="s">PQR</span></button>
+      </div>
+      <div class="keyrow">
+        <button class="key" data-d="7"><span class="k">7</span><span class="s">STU</span></button>
+        <button class="key" data-d="8"><span class="k">8</span><span class="s">VWX</span></button>
+        <button class="key" data-d="9"><span class="k">9</span><span class="s">YZ</span></button>
+      </div>
+      <div class="keyrow">
+        <button class="key act" data-d="C"><span class="k">清除</span><span class="s">C</span></button>
+        <button class="key" data-d="0"><span class="k">0</span><span class="s">+</span></button>
+        <button class="key act" data-d="DEL"><span class="k">退格</span><span class="s">DEL</span></button>
+      </div>
+    </div>
+    <div class="bank" id="bank" style="display:none">
+      <div class="bank-head"><span class="t" id="bankTitle">联系人</span>
+        <button class="mini-btn" id="bankRefresh" style="border-color:#5c6874;color:#c3ccd5;opacity:1">刷新</button></div>
+      <div class="bank-tabs" id="bankTabs"></div>
+      <div class="bank-list" id="bankList"></div>
+      <div class="bank-foot" id="bankFoot"></div>
+    </div>
+  </div>
+
+  <!-- OversizedPttButton -->
+  <div class="ptt-wrap">
+    <button class="ptt" id="ptt" disabled>
+      <span class="t" id="pttTitle">按住说话 · PTT</span>
+      <span class="u" id="pttSub">HOLD TO TALK · 按住即讲</span>
+    </button>
+  </div>
+  <div class="foot"><span>WHAT BB · RIG</span><span id="footMode">DIRECT · 1V1</span></div>
+</div>
+
+<!-- 通用对话框 -->
+<div class="mask" id="mask"></div>
+<div class="modal" id="modal"></div>
+
+<!-- SettingsFrame / SettingsBar（APK SettingsNavigation.kt） -->
+<div class="drawer" id="drawer">
+  <div class="setbar">
+    <button class="bk" id="btnSetBack">返回</button>
+    <span class="tt" id="setTitle">设置</span>
+    <span class="v" id="setVer">v1.6.13</span>
+  </div>
+  <div class="setbody">
+    <div class="setpage act" id="setHome">
+      <div class="sethead">
+        <div class="l1">WHAT BB   /   呼号设置</div>
+        <div class="l2"><span id="headId">--- ---</span><span id="headStatus">未设状态</span></div>
+        <div class="l3"><span>WHAT BB 实验室 <span class="beta">BETA</span></span><span>v1.6.13</span></div>
+      </div>
+      <div id="setGroups"></div>
+      <button class="setmore" id="btnSetMore">收起更多设置</button>
+    </div>
+    <div id="setPages"></div>
+  </div>
+</div>
+
+<script>
+"use strict";
+/* ================== 本地持久化（WalkiePreferences 等价） ================== */
+const P={
+  contacts:'whatbb_contacts', history:'whatbb_history', pager:'whatbb_pager_messages_json',
+  cfg:'whatbb_web_cfg_v3'
+};
+const jload=(k,d)=>{try{return JSON.parse(localStorage.getItem(k)||'null')||d;}catch(e){return d;}};
+const jsaveRaw=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));}catch(e){}};
+const jsave=(k,v,isCfg)=>{jsaveRaw(k,v);schedulePush(!!isCfg);};
+let contacts=jload(P.contacts,[]), history=jload(P.history,[]), pagerMessages=jload(P.pager,[]);
+const defaults={url:'wss://yuyi.janson.work/whatbb/ws',id:'',token:'',accessKey:'',mode:'on',
+                volume:90,auto:true,target:'',power:'on'};
+/* SettingPage 各页偏好：落盘到 config.json 的 settings 字段 */
+const setDefaults={effects:true,sfx:true,pttEndTone:'CLASSIC',voiceFilter:false,
+  keySound:true,voiceBroadcast:false,
+  pagerSound:true,pagerVibrate:false,browserNotify:true,
+  ttsVoice:'zh-CN-XiaoxiaoNeural',
+  statusTag:'',gender:'HIDDEN',showRegion:false};
+let cfg=Object.assign({},defaults,jload(P.cfg,{}));
+cfg.settings=Object.assign({},setDefaults,cfg.settings||{});
+const S=()=>cfg.settings;
+function rnd(n){const a=new Uint8Array(n);crypto.getRandomValues(a);return [...a].map(x=>x.toString(16).padStart(2,'0')).join('');}
+if(!cfg.token)cfg.token=rnd(8);
+if(!cfg.id)cfg.id=String(100000+Math.floor(Math.random()*899999));
+const saveCfg=()=>jsave(P.cfg,cfg,true);
+const $=id=>document.getElementById(id);
+
+/* ============ 服务端持久化：C:\Users\Administrator\.whatbb ============
+   服务端 GET/POST /api/state；localStorage 只作离线兜底。
+   cfg.url 是每次启动按随机端口派生的，绝不落盘。 */
+let remoteOK=false,pushTimer=null,pushCfg=false;
+function snapConfig(){const o=Object.assign({},cfg);delete o.url;return o;}
+function pushRemote(includeCfg){
+  if(!remoteOK)return;
+  const body={config:includeCfg?snapConfig():null,contacts,history,pagerMessages};
+  try{fetch('/api/state',{method:'POST',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify(body),keepalive:true}).catch(()=>{});}catch(e){}
+}
+function schedulePush(isCfg){if(!remoteOK)return;pushCfg=pushCfg||!!isCfg;
+  clearTimeout(pushTimer);pushTimer=setTimeout(()=>{const c=pushCfg;pushCfg=false;pushRemote(c);},180);}
+function flushRemote(includeCfg){clearTimeout(pushTimer);pushCfg=false;pushRemote(!!includeCfg);}
+async function pullRemote(){
+  try{
+    const r=await fetch('/api/state',{cache:'no-store'});
+    if(!r.ok)return;
+    const s=await r.json();remoteOK=true;
+    const hadConfig=!!s.config;
+    if(s.config){
+      cfg=Object.assign({},defaults,cfg,{
+        id:s.config.id||cfg.id,token:s.config.token||cfg.token,
+        accessKey:s.config.access_key||'',mode:s.config.mode||'on',
+        power:s.config.power||'on',target:s.config.target||'',
+        auto:!!s.config.auto,volume:s.config.volume||90,
+        settings:Object.assign({},setDefaults,cfg.settings||{},s.config.settings||{})});
+    }
+    if(Array.isArray(s.contacts))contacts=s.contacts;
+    if(Array.isArray(s.history))history=s.history;
+    if(Array.isArray(s.pagerMessages))pagerMessages=s.pagerMessages;
+    jsaveRaw(P.cfg,cfg);jsaveRaw(P.contacts,contacts);
+    jsaveRaw(P.history,history);jsaveRaw(P.pager,pagerMessages);
+    if(s.configDir)$('cfgDirNote').textContent='配置目录：'+s.configDir;
+    return hadConfig;
+  }catch(e){return false;}
+}
+// 不注册 beforeunload 回写：关页面/刷新时不能再把内存态推回文件，
+// 否则用户手改 config.json 会被旧页面覆盖。
+function uuid(){return (crypto.randomUUID?crypto.randomUUID():
+  'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g,c=>{const r=Math.random()*16|0;return (c==='x'?r:(r&3|8)).toString(16);}));}
+
+/* ================== IMA ADPCM（与 ImaAdpcmCodec 逐字节对齐） ================== */
+const INDEX_TABLE=[-1,-1,-1,-1,2,4,6,8,-1,-1,-1,-1,2,4,6,8];
+const STEP_TABLE=[7,8,9,10,11,12,13,14,16,17,19,21,23,25,28,31,34,37,41,45,50,55,60,66,
+  73,80,88,97,107,118,130,143,157,173,190,209,230,253,279,307,337,371,408,449,494,544,598,658,
+  724,796,876,963,1060,1166,1282,1411,1552,1707,1878,2066,2272,2499,2749,3024,3327,3660,4026,
+  4428,4871,5358,5894,6484,7132,7845,8630,9493,10442,11487,12635,13899,15289,16818,18500,20350,
+  22385,24623,27086,29794,32767];
+const FRAME=640,PKT=6+FRAME/2;
+const clamp=(v,a,b)=>v<a?a:(v>b?b:v);
+let encIndex=0;
+const ADPCM={
+  encode(pcm){
+    const out=new Uint8Array(PKT);let predictor=pcm[0],index=clamp(encIndex,0,88);
+    out[0]=1;out[1]=(FRAME>>8)&255;out[2]=FRAME&255;
+    out[3]=(predictor>>8)&255;out[4]=predictor&255;out[5]=index;
+    let low=0,half=false,p=6;
+    for(let i=1;i<FRAME;i++){
+      let d=pcm[i]-predictor,n=0;
+      if(d<0){n=8;d=-d;}
+      const step=STEP_TABLE[index];let diff=step>>3;
+      if(d>=step){n|=4;d-=step;diff+=step;}
+      if(d>=step>>1){n|=2;d-=step>>1;diff+=step>>1;}
+      if(d>=step>>2){n|=1;diff+=step>>2;}
+      predictor=clamp(predictor+((n&8)?-diff:diff),-32768,32767);
+      index=clamp(index+INDEX_TABLE[n],0,88);
+      if(!half){low=n&15;half=true;}else{out[p++]=(low|((n&15)<<4))&255;half=false;}
+    }
+    if(half)out[p++]=low&15;
+    encIndex=index;return out;
+  },
+  decode(pkt){
+    const n=(pkt.length-6)*2,out=new Int16Array(n);
+    if(n<=0)return out;
+    let predictor=(pkt[3]<<8)|pkt[4];if(predictor>32767)predictor-=65536;
+    let index=clamp(pkt[5],0,88),k=1;out[0]=predictor;
+    for(let j=6;j<pkt.length&&k<n;j++){
+      const b=pkt[j];
+      for(const nib of [b&15,b>>4]){
+        if(k>=n)break;
+        const step=STEP_TABLE[index];let diff=step>>3;
+        if(nib&4)diff+=step;if(nib&2)diff+=step>>1;if(nib&1)diff+=step>>2;
+        predictor=clamp(predictor+((nib&8)?-diff:diff),-32768,32767);
+        index=clamp(index+INDEX_TABLE[nib],0,88);
+        out[k++]=predictor;
+      }
+    }
+    return out;
+  }
+};
+const CAP_CODE=`class WhatBBCapture extends AudioWorkletProcessor{
+  constructor(){super();this.buf=new Int16Array(640);this.n=0;this.filter=false;
+    const sr=16000,Q=0.7071;
+    // RBJ biquad：300Hz 二阶高通 + 3400Hz 二阶低通 = 300–3400Hz 带通
+    const mk=(f,isHP)=>{const w=2*Math.PI*f/sr,c=Math.cos(w),al=Math.sin(w)/(2*Q);
+      const b0=isHP?(1+c)/2:(1-c)/2,b1=isHP?-(1+c):(1-c),b2=b0,a0=1+al,a1=-2*c,a2=1-al;
+      return {b0:b0/a0,b1:b1/a0,b2:b2/a0,a1:a1/a0,a2:a2/a0,x1:0,x2:0,y1:0,y2:0};};
+    this.hp=mk(300,true);this.lp=mk(3400,false);
+    this.port.onmessage=e=>{if(e.data&&typeof e.data.filter==='boolean')this.filter=e.data.filter;};}
+  biquad(s,v){const y=s.b0*v+s.b1*s.x1+s.b2*s.x2-s.a1*s.y1-s.a2*s.y2;
+    s.x2=s.x1;s.x1=v;s.y2=s.y1;s.y1=y;return y;}
+  process(inputs){const ch=inputs[0]&&inputs[0][0];
+    if(ch){for(let i=0;i<ch.length;i++){let v=Math.max(-1,Math.min(1,ch[i]));
+      if(this.filter)v=this.biquad(this.lp,this.biquad(this.hp,v));
+      this.buf[this.n++]=v<0?v*32768:v*32767;
+      if(this.n===640){const b=new Int16Array(this.buf);this.port.postMessage(b.buffer,[b.buffer]);this.n=0;}}}
+    return true;}}registerProcessor('whatbb-capture',WhatBBCapture);`;
+const PLAY_CODE=`class WhatBBPlayback extends AudioWorkletProcessor{
+  constructor(){super();this.q=[];this.cur=null;this.i=0;
+    this.port.onmessage=e=>{if(e.data==='flush'){this.q.length=0;this.cur=null;this.i=0;return;}
+      const a=new Int16Array(e.data);if(this.q.length>6)this.q.shift();this.q.push(a);};}
+  process(inputs,outputs){const out=outputs[0][0];
+    for(let i=0;i<out.length;i++){
+      if(!this.cur){this.cur=this.q.shift()||null;this.i=0;}
+      if(this.cur){out[i]=this.cur[this.i++]/32768;if(this.i>=this.cur.length)this.cur=null;}
+      else out[i]=0;}return true;}}
+registerProcessor('whatbb-playback',WhatBBPlayback);`;
+
+/* ================== 状态 ================== */
+let ws=null,connected=false,state='IDLE',audioCtx=null,capNode=null,playNode=null,gain=null,micStream=null;
+let lastPong=0,reconnectTimer=null,retry=0,manualClose=false,pttTimer=null;
+let buffer='',mode='direct',deckView='keypad',bankTab='saved';
+let onlineCount=null,myRegion='';
+let plazaUsers=[],activeChannels=[],peerStatuses={},channelCounts={},peerProfiles={};
+let pendingOutgoingPagers={};
+const dot=$('led'),bars=[...$('bars').children];let logEl=$('log');
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+function logx(msg,cls=''){
+  if(!logEl)logEl=$('log');if(!logEl)return;
+  const d=document.createElement('div');
+  d.innerHTML='<span class="t">'+new Date().toLocaleTimeString('zh-CN',{hour12:false})+'</span><span class="'+cls+'">'+esc(msg)+'</span>';
+  logEl.prepend(d);while(logEl.children.length>60)logEl.lastChild.remove();
+}
+const unreadCount=()=>pagerMessages.filter(m=>m.isIncoming&&!m.isRead).length;
+const contactName=id=>{const c=contacts.find(x=>x.id===id);return c&&c.name?c.name:'';};
+const statusText=st=>({online:'● 在线',offline:'○ 离线',busy:'◈ 通话中',muted:'◐ 静音'}[st]||'· 查询中');
+function targetInfo(){
+  const t=buffer;
+  if(/^\d{6}$/.test(t))return{kind:'single',label:'单呼 '+t,value:t};
+  if(/^\d{4,5}$/.test(t))return{kind:'channel',label:'CH '+t,value:t};
+  return{kind:'',label:'',value:t};
+}
+
+/* ================== 界面（文案全部取自 APK） ================== */
+function setPower(p){
+  cfg.power=p;cfg.mode=(p==='mute')?'mute':'on';saveCfg();
+  $('pwr').dataset.p=p;
+  [...$('pwr').querySelectorAll('.lbl')].forEach(e=>e.classList.toggle('act',e.dataset.v===p));
+  if(p==='off'){disconnect();logx('已关机','w');}
+  else if(connected)send({type:'set_mode',mode:cfg.mode});
+  else connect();
+  updateUI();
+}
+function updateUI(){
+  const ti=targetInfo(),p=cfg.power,un=unreadCount();
+  const n=connected?(state==='TX'?4:state==='RX'?3:2):(p==='off'?0:1);
+  bars.forEach((b,i)=>b.classList.toggle('act',i<n));
+  let lc='',lt='STBY';
+  if(p==='off'){lt='OFF';}
+  else if(state==='TX'){lc='tx';lt='TX';}
+  else if(state==='RX'){lc='rx';lt='RX';}
+  else if(!connected){lc='wait';lt='CONN';}
+  else if(cfg.mode==='mute'){lc='wait';lt='MUTE';}
+  else if(un){lt='BB';}
+  else {lc='rx';lt='STBY';}
+  dot.className='led '+lc;$('ledTag').textContent=lt;
+  $('lcd').className='lcd'+(p==='off'?' off':'');
+  const smap={'off':'POWER OFF','tx':'TX 发射中','rx':'RX 接收中','mute':'MUTE 静音',
+              'on':'ONLINE 待机','conn':'CONNECTING...'};
+  const sk=p==='off'?'off':state==='TX'?'tx':state==='RX'?'rx':!connected?'conn':cfg.mode==='mute'?'mute':'on';
+  $('stStatus').textContent=smap[sk];
+  $('stMyId').textContent=cfg.id||'------';
+  $('stOnline').textContent='在线 '+(onlineCount==null?'--':onlineCount)+(myRegion?' · '+myRegion:'');
+  let main,sub,foot;
+  if(state==='TX'){main=ti.value||'------';sub='正在发射 · 松开 PTT 结束';foot='REAL-TIME TRANSMITTING';}
+  else if(state==='RX'){main=ti.value||'------';sub='正在接收 · 等待对方松麦';foot='AUTO PLAYBACK ACTIVE';}
+  else if(state==='WAIT'){main=ti.value||'------';sub='正在呼叫 · 等待接通';foot='HOLD TO TALK · 按住即讲';}
+  else if(p==='off'){main='--- ---';sub='拨动顶部开关开机进入待机';foot='请打开顶部电源';}
+  else if(!connected){main='--- ---';sub='正在连接中转服务器';foot='等待连接';}
+  else if(un){main=ti.value?ti.value.replace(/(\d{3})(\d{3})/,'$1 $2'):'--- ---';
+    sub=un===1?'您有一条消息待查看':'您有 '+un+' 条消息待查看';foot='点击查看 ▶';}
+  else if(!ti.kind){
+    main=mode==='channel'?'CH ----':'--- ---';
+    sub=mode==='channel'?'输入 4 位公频或 5 位专频':'输入 6 位对讲呼号';
+    foot='准备就绪 · 输入6位号按住即讲';
+  } else {
+    main=ti.kind==='channel'?('CH '+ti.value):ti.value.replace(/(\d{3})(\d{3})/,'$1 $2');
+    const st=peerStatuses[ti.value];
+    sub=ti.kind==='channel'?'已加入 · 按住 PTT 群讲'
+      :st==='offline'?'对方离线 · 可发送 BB'
+      :st==='muted'?'对方已开启静音免打扰'
+      :st==='busy'?'对方通话中 · 请稍后呼叫'
+      :'按住 PTT 发起单呼';
+    foot='HOLD TO TALK · 无需对方同意直接播放';
+  }
+  $('stMain').innerHTML=esc(main)+(state==='IDLE'&&buffer.length>0&&buffer.length<6?'<span class="cursor">▌</span>':'');
+  $('stSub').textContent=sub;$('stFoot').textContent=foot;
+  $('footMode').textContent=ti.kind==='channel'?'MULTI-USER CHANNEL':'DIRECT · 1V1';
+  document.querySelectorAll('.lcd-mode .seg').forEach(b=>b.classList.toggle('act',b.dataset.mode===mode));
+  $('btnSaveTarget').textContent=mode==='channel'?'存台':'存号';
+  const pt=$('ptt'),t=$('pttTitle'),u=$('pttSub');
+  pt.disabled=!connected||state==='RX'||p==='off';
+  if(p==='off'){t.textContent='已关机';u.textContent='请拨动顶部开关至「待机」';}
+  else if(state==='TX'){t.textContent='发射中 · 松开结束';u.textContent='REAL-TIME TRANSMITTING';}
+  else if(state==='RX'){t.textContent='正在接收发言…';u.textContent='AUTO PLAYBACK ACTIVE';}
+  else if(state==='WAIT'){t.textContent='正在呼叫…';u.textContent='等待确认 · 松开取消';}
+  else if(!connected){t.textContent='按住说话 · PTT';u.textContent='PTT · 暂不可发射';}
+  else if(ti.kind==='channel'){t.textContent='按住群讲 · PTT';u.textContent='同频道多人实时群讲';}
+  else {t.textContent='按住说话 · PTT';u.textContent='HOLD TO TALK · 按住即讲';}
+  $('unread').style.display=un?'inline-block':'none';
+  if(un>9)$('unread').textContent='9+';else $('unread').textContent=String(un);
+  ['fnContacts','fnPlaza'].forEach(id=>$(id).classList.toggle('act',deckView==='bank'&&
+    ((id==='fnContacts'&&!isPlazaTab())||(id==='fnPlaza'&&isPlazaTab()))));
+  $('modeNote').textContent=connected?'当前：已连上真实中继':'当前：未连接';
+}
+
+/* ================== 连接与协议 ================== */
+function send(o){if(ws&&ws.readyState===1){ws.send(JSON.stringify(o));return true;}return false;}
+function registerMsg(){
+  const o={type:'register',id:cfg.id,token:cfg.token,supports_ch5:true,is_fresh_install:false,
+           mode:cfg.mode,show_region:true,last_broadcast_seq:0};
+  if(cfg.accessKey)o.access_key=cfg.accessKey;
+  return o;
+}
+function connect(){
+  if(ws&&(ws.readyState===0||ws.readyState===1))return;
+  readForm();if(cfg.power==='off'){cfg.power='on';cfg.mode='on';saveCfg();$('pwr').dataset.p='on';
+    [...$('pwr').querySelectorAll('.lbl')].forEach(e=>e.classList.toggle('act',e.dataset.v==='on'));}
+  manualClose=false;
+  if(!/^wss?:\/\//i.test(cfg.url)){logx('请先在设置中填写中转服务器地址','e');return;}
+  logx(cfg.url);logx('正在连接中继频道...');updateUI();
+  try{ws=new WebSocket(cfg.url);}catch(e){logx('连接失败 · 请重试','e');scheduleReconnect();return;}
+  ws.binaryType='arraybuffer';
+  ws.onopen=()=>{connected=true;retry=0;lastPong=Date.now();send(registerMsg());updateUI();};
+  ws.onmessage=e=>{
+    if(typeof e.data==='string'){try{handleJson(JSON.parse(e.data));}catch(err){}}
+    else handleBinary(new Uint8Array(e.data));
+  };
+  ws.onerror=()=>logx('中继不可用 · 请检查网络或稍后重试','w');
+  ws.onclose=()=>{connected=false;state='IDLE';stopCapture();logx('中继已断开（重连中）','w');updateUI();
+    if(!manualClose)scheduleReconnect();};
+}
+function disconnect(){manualClose=true;clearTimeout(reconnectTimer);stopCapture();
+  if(ws){try{ws.close();}catch(e){}}ws=null;connected=false;state='IDLE';updateUI();sfxTone('offline');logx('已断开');}
+function scheduleReconnect(){
+  if(!cfg.auto||manualClose||cfg.power==='off')return;
+  clearTimeout(reconnectTimer);const d=Math.min(15000,1000*Math.pow(2,retry++));
+  reconnectTimer=setTimeout(()=>{if(!manualClose&&cfg.power!=='off')connect();},d);
+}
+function forceReconnect(){logx('信号波动，等待恢复...','w');
+  manualClose=true;if(ws){try{ws.close();}catch(e){}}ws=null;connected=false;state='IDLE';
+  manualClose=false;retry=0;connect();}
+function handleJson(o){
+  const t=o.type||'';
+  switch(t){
+    case 'registered':
+      // 本机号已持久化则锁定，不再被服务端回包/重连端口漂移改写；
+      // 仅当本地还没有号时才接受服务端分配（配合 id_conflict / suggested_id 纠正）。
+      if(o.id&&!cfg.id){cfg.id=String(o.id);$('cfgId').value=cfg.id;saveCfg();}
+      else if(o.id&&String(o.id)!==cfg.id){logx('服务端回包呼号 '+o.id+' 与本机 '+cfg.id+' 不同，沿用本机号','w');}
+      if(o.my_region)myRegion=o.my_region;
+      logx('在线待机 · 输入6位号或切频道对讲','g');sfxTone('online');
+      updateUI();break;
+    case 'pong':lastPong=Date.now();break;
+    case 'ptt_granted':if(state==='WAIT'){state='TX';updateUI();}break;
+    case 'ptt_rejected':{
+      const why={offline:'对方 当前离线',busy:'对方 正在通话中',muted:'对方 已开启静音免打扰',
+        self:'不能呼叫本机号码',channel_busy:'频道忙 ·  正在发言',
+        not_in_channel:'请先验证并进入该频道后再发言',invalid_id:'请输入完整的 6 位数字号码',
+        invalid_channel:'请输入完整的 4 位或 5 位频道号'};
+      const r=o.reason||'';logx('无法呼叫 ('+(why[r]||r||'未知原因')+')','e');sfxTone('error');
+      if(state!=='IDLE'){stopCapture();state='IDLE';updateUI();}break;}
+    case 'ptt_interrupted':case 'audio_timeout':case 'timeout':case 'incoming_stop':
+      if(t==='timeout')logx('单次发射达到 60 秒上限，已自动松麦','w');
+      if(t==='audio_timeout')logx('麦克风无声音上传，已自动松麦','w');
+      if(t==='ptt_interrupted'||t==='timeout'||t==='audio_timeout'){stopCapture();send({type:'ptt_stop'});state='IDLE';updateUI();}
+      if(t==='incoming_stop'&&state==='RX'){flushPlay();state='IDLE';updateUI();}
+      break;
+    case 'incoming_start':case 'channel_incoming_start':
+      if(state==='TX')break;
+      flushPlay();state='RX';updateUI();sfxTone('incoming');logx('◀ 正在直接播报来自 '+(o.from||o.channel||'------')+' 的对讲','g');break;
+    case 'channel_incoming_stop':if(state==='RX'){flushPlay();state='IDLE';updateUI();}break;
+    case 'channel_ptt_stop':case 'ptt_stop':if(state==='TX'){stopCapture();state='IDLE';updateUI();}break;
+    case 'pager_message':{
+      const from=o.from||'------',text=o.text||'';
+      if(!text.length)break;
+      const isBc=!!o.is_broadcast||from==='ADMIN';
+      const msg={id:o.msg_id||uuid(),peerId:from==='ADMIN'?'系统广播':from,
+        text,timestamp:o.ts||Date.now(),isIncoming:true,isRead:false,
+        channelId:o.channel||'',isBroadcast:isBc,senderRegion:o.from_region||''};
+      pagerMessages.unshift(msg);jsave(P.pager,pagerMessages);
+      recordHistory(isBc?'系统广播':from,!!o.channel);
+      logx(isBc?'✉ 系统广播 · '+text.slice(0,40):'✉ BB 传呼 · 来自 '+from+'：'+text.slice(0,40),'g');
+      pagerAlert(from,text,isBc);updateUI();if(deckView==='bank')renderBank();break;}
+    case 'pager_sent':{
+      const mid=o.msg_id||'',pend=pendingOutgoingPagers[mid]||{};
+      delete pendingOutgoingPagers[mid];
+      const target=pend.target||o.to||o.channel||'',isCh=!!(pend.isChannel||o.channel);
+      const msg={id:mid||uuid(),peerId:target,text:pend.text||'',timestamp:o.ts||Date.now(),
+        isIncoming:false,isRead:true,channelId:isCh?target:'',isBroadcast:false,senderRegion:''};
+      if(msg.text){pagerMessages.unshift(msg);jsave(P.pager,pagerMessages);}
+      if(target)recordHistory(target,isCh);
+      const via=!!o.via_operator,cnt=o.delivered_count==null?1:o.delivered_count;
+      logx(isCh?'✉ 频道 '+target+' 群传呼已送达 '+cnt+' 人'
+        :via?'✉ 已委托 007 寻呼员离线转达 → '+target
+        :'✉ BB 传呼已送达 '+target,'g');sfxTone('sent');
+      updateUI();if(deckView==='bank')renderBank();break;}
+    case 'pager_rejected':{
+      const reasons={invalid_channel:'请输入完整的 4 位频道号',invalid_id:'请输入完整的 6 位数字号码',
+        admin_rate_limited:'管理员验证过于频繁，请稍后再试',
+        empty_channel:'频道 '+o.channel+' 当前没有其他在线成员',
+        muted:'你在频道 '+o.channel+' 已被禁言，无法发送消息'};
+      delete pendingOutgoingPagers[o.msg_id||''];
+      logx('BB 传呼发送失败 ('+(reasons[o.reason]||o.reason||' 当前离线，传呼未送达')+')','e');sfxTone('error');
+      if(o.reason==='pager_store_full')logx('007 寻呼台暂存已满，请等对方上线查收后再发','e');
+      break;}
+    case 'status_result':
+      if(o.statuses)for(const k in o.statuses){peerStatuses[k]=o.statuses[k];if(o.statuses[k]==='offline')delete peerProfiles[k];}
+      if(o.channel_counts)Object.assign(channelCounts,o.channel_counts);
+      if(o.profiles)Object.assign(peerProfiles,o.profiles);
+      updateUI();if(deckView==='bank')renderBank();break;
+    case 'plaza_result':
+      plazaUsers=Array.isArray(o.users)?o.users:[];
+      activeChannels=Array.isArray(o.active_channels)?o.active_channels:[];
+      if(o.online_count!=null)onlineCount=o.online_count;
+      for(const u of plazaUsers){if(u&&u.id)peerStatuses[u.id]=u.status||'online';}
+      updateUI();if(deckView==='bank')renderBank();break;
+    case 'channel_state':case 'channel_detail':
+      if(o.member_count!=null)onlineCount=o.member_count;updateUI();break;
+    case 'channel_busy':logx('频道忙 · '+(o.speaker||'')+' 正在发言','w');break;
+    case 'offline':logx('对方 当前离线','w');break;
+    case 'invalid_id':logx('请输入完整的 6 位数字号码','w');break;
+    case 'invalid_channel':logx('请输入完整的 4 位或 5 位频道号','w');break;
+    case 'id_conflict':
+      // 用户手动设置的呼号优先：服务端 suggested_id 只提示，不自动改号、不落盘、不自动重注册
+      pendingSuggestedId=o.suggested_id?String(o.suggested_id):'';
+      logx('该号码已被其他设备占用，请换一个'+(pendingSuggestedId?'（服务端建议 '+pendingSuggestedId+'，未自动改号）':''),'e');
+      if(drawerOpen)refreshSuggestedBtn();break;
+    case 'id_change_rejected':logx(o.conflict?'该号码已被其他设备占用，请换一个':'号码必须是 6 位纯数字','e');break;
+    case 'unauthorized':logx('访问密钥不正确，请检查设置','e');break;
+    case 'error':sfxTone('error');logx('服务器错误'+(o.code?' ('+o.code+')':'')+(o.message?'：'+o.message:''),'e');break;
+    case 'app_update':logx('发现新版本，建议立即更新体验','w');break;
+    default:break;
+  }
+}
+function handleBinary(b){
+  if(state==='TX'||b.length<PKT-2||b[0]!==1)return;
+  const pcm=ADPCM.decode(b);
+  if(playNode)playNode.port.postMessage(pcm.buffer,[pcm.buffer]);
+  let peak=0;for(let i=0;i<pcm.length;i+=8){const v=Math.abs(pcm[i]);if(v>peak)peak=v;}
+  pulse('vuRx',Math.min(100,peak/32768*140));
+}
+function recordHistory(id,isCh){
+  if(!id)return;
+  history=history.filter(x=>!(x.id===id&&x.isChannel===isCh));
+  history.unshift({id,isChannel:isCh});history=history.slice(0,30);jsave(P.history,history);
+}
+
+/* ================== 音频 ================== */
+async function initAudio(){
+  if(audioCtx)return audioCtx.resume();
+  audioCtx=new (window.AudioContext||window.webkitAudioContext)({sampleRate:16000,latencyHint:'interactive'});
+  const mk=code=>URL.createObjectURL(new Blob([code],{type:'application/javascript'}));
+  await audioCtx.audioWorklet.addModule(mk(CAP_CODE));
+  await audioCtx.audioWorklet.addModule(mk(PLAY_CODE));
+  playNode=new AudioWorkletNode(audioCtx,'whatbb-playback');
+  gain=audioCtx.createGain();gain.gain.value=cfg.volume/100;
+  playNode.connect(gain).connect(audioCtx.destination);
+  return audioCtx.resume();
+}
+async function startCapture(){
+  try{
+    await initAudio();
+    if(!micStream)micStream=await navigator.mediaDevices.getUserMedia({
+      audio:{channelCount:1,echoCancellation:true,noiseSuppression:true,autoGainControl:true}});
+    if(capNode)return;
+    const src=audioCtx.createMediaStreamSource(micStream);
+    capNode=new AudioWorkletNode(audioCtx,'whatbb-capture');
+    window.__capNode=capNode;
+    capNode.port.postMessage({filter:!!S().voiceFilter});
+    capNode.port.onmessage=e=>{
+      if(state!=='TX'||!ws||ws.readyState!==1)return;
+      const pcm=new Int16Array(e.data),pkt=ADPCM.encode(pcm);
+      try{ws.send(pkt);}catch(err){}
+      let peak=0;for(let i=0;i<pcm.length;i+=8){const v=Math.abs(pcm[i]);if(v>peak)peak=v;}
+      pulse('vuTx',Math.min(100,peak/32768*140));
+    };
+    src.connect(capNode);capNode.connect(audioCtx.destination);
+  }catch(e){logx('麦克风启动失败，请检查权限或占用','e');stopCapture();state='IDLE';updateUI();}
+}
+function stopCapture(){if(capNode){try{capNode.disconnect();}catch(e){}capNode.port.onmessage=null;capNode=null;}encIndex=0;}
+function flushPlay(){if(playNode)playNode.port.postMessage('flush');}
+const vuTimers={};
+function pulse(id,v){const el=$(id);el.style.width=v+'%';clearTimeout(vuTimers[id]);
+  vuTimers[id]=setTimeout(()=>{el.style.width='0%';},120);}
+
+/* ================== PTT ================== */
+function startPtt(){
+  if(!connected||state==='TX'||state==='RX'||cfg.power==='off')return;
+  const ti=targetInfo();
+  if(!ti.kind){logx(mode==='channel'?'请输入频道号':'请输入对方号码','w');return;}
+  readForm();state='TX';encIndex=0;updateUI();
+  if(ti.kind==='channel')send({type:'channel_ptt_start',channel:ti.value});
+  else send({type:'ptt_start',to:ti.value});
+  logx('▶ 发起对讲 · '+ti.label);sfxTone('down');startCapture();
+  clearTimeout(pttTimer);pttTimer=setTimeout(()=>{if(state==='TX'){logx('单次发射达到 60 秒上限，已自动松麦','w');stopPtt();}},60000);
+  $('ptt').classList.add('down');
+}
+function stopPtt(){
+  if(state!=='TX')return;
+  clearTimeout(pttTimer);const ti=targetInfo();stopCapture();
+  sendSfxTail(S().pttEndTone);
+  if(ti.kind==='channel')send({type:'channel_ptt_stop',channel:ti.value});
+  else send({type:'ptt_stop',to:ti.value});
+  state='IDLE';updateUI();$('ptt').classList.remove('down');
+  // 摩托 TRBO 的 MDC-1200 蛙叫是发给对方的，本地不再重复播
+  if(S().pttEndTone!=='MOTOROLA_MDC')sfxTone('up');
+  logx('发射完毕 · 在线待机');
+}
+const ptt=$('ptt');
+ptt.addEventListener('pointerdown',e=>{e.preventDefault();ptt.setPointerCapture(e.pointerId);startPtt();});
+ptt.addEventListener('pointerup',e=>{e.preventDefault();stopPtt();});
+ptt.addEventListener('pointercancel',stopPtt);
+ptt.addEventListener('lostpointercapture',stopPtt);
+document.addEventListener('keydown',e=>{
+  if(e.code==='Space'&&!e.repeat){const tag=(e.target.tagName||'').toLowerCase();
+    if(['input','textarea','select'].includes(tag))return;
+    e.preventDefault();startPtt();$('ptt').classList.add('down');}
+  else if(/^Digit[0-9]$/.test(e.code)||/^Numpad[0-9]$/.test(e.code)){
+    if(['input','textarea'].includes((e.target.tagName||'').toLowerCase()))return;
+    digit(e.code.slice(-1));
+  } else if(e.code==='Backspace'){if(!['input','textarea'].includes((e.target.tagName||'').toLowerCase()))digit('DEL');}
+  else if(e.code==='Escape'){closeModal();closeDrawer();}
+});
+document.addEventListener('keyup',e=>{if(e.code==='Space'){e.preventDefault();stopPtt();$('ptt').classList.remove('down');}});
+window.addEventListener('blur',()=>{if(state==='TX')stopPtt();});
+
+/* ================== 数字键盘 ================== */
+function digit(d){
+  sfxTone('key');
+  if(d==='C')buffer='';
+  else if(d==='DEL')buffer=buffer.slice(0,-1);
+  else{const cap=mode==='channel'?5:6;if(buffer.length<cap)buffer+=d;}
+  if(mode==='channel'&&(buffer.length===4||buffer.length===5)){
+    sfxTone('channel');const c=activeChannels.find(x=>String(x.channel||x.id)===buffer);
+    speakChannel(buffer,c&&c.name||'');
+  }
+  cfg.target=buffer;saveCfg();updateUI();
+  const el=document.querySelector('.key[data-d="'+d+'"]');
+  if(el){el.classList.add('down');setTimeout(()=>el.classList.remove('down'),90);}
+}
+$('keybed').addEventListener('pointerdown',e=>{const k=e.target.closest('.key');if(!k)return;e.preventDefault();digit(k.dataset.d);});
+document.querySelectorAll('.lcd-mode .seg').forEach(b=>b.onclick=()=>{
+  mode=b.dataset.mode;buffer='';cfg.target='';saveCfg();updateUI();});
+$('btnSaveTarget').onclick=()=>{
+  const ti=targetInfo();
+  if(!ti.kind){logx(mode==='channel'?'切到「频道·4位」输满 4 位频道号后，点绿屏「存台」手动保存'
+                              :'输入 6 位号码点「存号」，也可以从历史记录保存','w');return;}
+  openContactEdit(ti.value,ti.kind==='channel');
+};
+$('btnCopy').onclick=()=>{navigator.clipboard&&navigator.clipboard.writeText(cfg.id);logx('复制','g');};
+
+/* ================== RadioMemoryBankPanel：联系人 / 寻呼台 / 历史 ================== */
+function showDeck(view,tab){
+  deckView=view;
+  if(view==='bank')bankTab=tab||bankTab;
+  $('keybed').style.display=view==='bank'?'none':'flex';
+  $('bank').style.display=view==='bank'?'flex':'none';
+  $('fnContacts').classList.toggle('act',view==='bank'&&!isPlazaTab());
+  $('fnPlaza').classList.toggle('act',view==='bank'&&isPlazaTab());
+  if(view==='bank')renderBank();else renderBankTabs();
+}
+function isPlazaTab(){return bankTab==='plaza'||bankTab==='active'||bankTab==='custom';}
+function renderBankTabs(){
+  // 公频/专频同属寻呼台组，否则切过去会重建出联系人那组 tab
+  const tabs=isPlazaTab()?[['plaza','寻呼台'],['active','公频·4位'],['custom','专频·5位']]
+                         :[['saved','已存号'],['saved_ch','已存台'],['history','寻呼历史']];
+  $('bankTabs').innerHTML=tabs.map(x=>'<button data-tab="'+x[0]+'" class="'+(bankTab===x[0]?'act':'')+'">'+x[1]+'</button>').join('');
+  [...$('bankTabs').children].forEach(b=>b.onclick=()=>{bankTab=b.dataset.tab;renderBank();});
+}
+function tile(o){
+  const name=o.name?esc(o.name):'',st=o.status||'',dot=st==='online'?'on':st==='busy'?'busy':st==='muted'?'mute':'';
+  return '<div class="tile" data-id="'+esc(o.id)+'" data-kind="'+esc(o.kind||'contact')+'">'+
+    '<span class="dot '+dot+'"></span>'+
+    '<span class="num">'+(o.isChannel?'CH ':'')+esc(o.id)+'</span>'+
+    '<span class="nm">'+name+'</span>'+
+    (o.statusText?'<span class="st">'+esc(o.statusText)+'</span>':'')+
+    '<button class="act" data-act="'+esc(o.act||'edit')+'">'+esc(o.actLabel||'存号/编辑')+'</button></div>';
+}
+function renderBank(){
+  renderBankTabs();
+  const list=$('bankList'),foot=$('bankFoot');let html='',footText='';
+  if(bankTab==='saved'){
+    $('bankTitle').textContent='联系人';
+    const items=contacts.filter(c=>!c.isChannel);
+    html=items.length?items.map(c=>tile({id:c.id,name:c.name,actLabel:'已存号，点击编辑'})).join('')
+      :'<div class="bank-empty">暂无已存号<br>输入 6 位号码点「存号」，也可以从历史记录保存</div>';
+    footText='输入 6 位号码点绿屏「存号」，或在广场/历史点右侧图标手动保存';
+  } else if(bankTab==='saved_ch'){
+    $('bankTitle').textContent='联系人';
+    const items=contacts.filter(c=>c.isChannel);
+    html=items.length?items.map(c=>tile({id:c.id,name:c.name,isChannel:true,actLabel:'已存台，点击编辑'})).join('')
+      :'<div class="bank-empty">暂无已存台<br>切到「频道·4位」输满 4 位频道号后，点绿屏「存台」手动保存</div>';
+    footText='切到「频道·4位」输满 4 位频道号后，点绿屏「存台」手动保存';
+  } else if(bankTab==='history'){
+    $('bankTitle').textContent='联系人';
+    html=history.length?history.map(h=>tile({id:h.id,name:contactName(h.id),isChannel:h.isChannel,
+      status:peerStatuses[h.id],statusText:statusText(peerStatuses[h.id]),actLabel:'存号/编辑'})).join('')
+      :'<div class="bank-empty">暂无寻呼历史<br>对讲呼叫或收发 BB 消息后会自动记录在此</div>';
+    footText='对讲呼叫或收发 BB 消息后会自动记录在此';
+  } else if(bankTab==='plaza'){
+    $('bankTitle').textContent='寻呼台';
+    html=plazaUsers.length?plazaUsers.map(u=>tile({id:u.id||'',name:u.name||contactName(u.id)||u.status_tag||'',
+      status:u.status||peerStatuses[u.id],statusText:statusText(u.status||peerStatuses[u.id]),
+      actLabel:'存号/编辑',kind:'plaza'})).join('')
+      :'<div class="bank-empty">寻呼广场暂无其他在线台友</div>';
+    footText='刷新';
+  } else if(bankTab==='active'){
+    $('bankTitle').textContent='寻呼台';
+    const chs=activeChannels.filter(c=>String((c.channel||c.id||'')).length===4);
+    html=chs.length?chs.map(c=>tile({id:String(c.channel||c.id),name:c.name||'',isChannel:true,
+      statusText:(c.member_count!=null?c.member_count+' 人在线':''),actLabel:'存台'})).join('')
+      :'<div class="bank-empty">当前暂无活跃 4 位公共频道<br>切到「频道·4/5位」输入任意 4 位数字即可开启公共聊天</div>';
+    footText='公频·4位';
+  } else {
+    $('bankTitle').textContent='寻呼台';
+    const chs=activeChannels.filter(c=>String((c.channel||c.id||'')).length===5);
+    html=chs.length?chs.map(c=>tile({id:String(c.channel||c.id),name:c.name||'',isChannel:true,
+      statusText:(c.member_count!=null?c.member_count+' 人在线':''),actLabel:'存台'})).join('')
+      :'<div class="bank-empty">暂无公开 5 位专属频道</div>';
+    footText='专频·5位';
+  }
+  list.innerHTML=html;foot.textContent=footText;
+  [...list.querySelectorAll('.tile')].forEach(el=>{
+    const id=el.dataset.id;
+    el.onclick=e=>{
+      if(e.target.closest('.act'))return;
+      if(!id)return;
+      selectTarget(id,el.dataset.kind==='plaza'?peerStatuses[id]:'');
+    };
+    const a=el.querySelector('.act');
+    if(a)a.onclick=e=>{e.stopPropagation();openContactEdit(id,/^\d{4,5}$/.test(id));};
+  });
+}
+function selectTarget(id,st){
+  const isCh=/^\d{4,5}$/.test(id);
+  mode=isCh?'channel':'direct';buffer=id;cfg.target=id;saveCfg();
+  showDeck('keypad');updateUI();
+  logx('在线台友快选（点击自动填号） · '+id,'g');
+  if(!isCh)send({type:'query_status',ids:[id]});
+}
+$('bankRefresh').onclick=()=>{send({type:'query_plaza'});send({type:'query_status',ids:contacts.map(c=>c.id)});
+  logx('刷新','g');};
+$('fnContacts').onclick=()=>{if(deckView==='bank'&&!isPlazaTab())showDeck('keypad');
+  else showDeck('bank','saved');};
+$('fnPlaza').onclick=()=>{if(deckView==='bank'&&isPlazaTab())showDeck('keypad');
+  else{showDeck('bank','plaza');send({type:'query_plaza'});}};
+
+/* ================== 对话框框架 ================== */
+function openModal(html,dark){const m=$('modal');m.className='modal'+(dark?' dark':'')+' open';m.innerHTML=html;
+  $('mask').classList.add('open');}
+function closeModal(){$('modal').classList.remove('open');$('mask').classList.remove('open');}
+$('mask').onclick=()=>{closeModal();closeDrawer();};
+
+/* ================== ContactEditDialog ================== */
+function openContactEdit(id,isCh){
+  const c=contacts.find(x=>x.id===id&&x.isChannel===isCh)||{id,name:''};
+  openModal('<h2>'+(isCh?'存储常用多人频道':'保存常用对讲号码')+' <button class="x" id="ceClose">取消</button></h2>'+
+    '<div class="sub">'+(isCh?'频道号：CH ':'个人号码：')+esc(id)+'</div>'+
+    '<label class="mlabel">'+(isCh?'频道名称 (如：车队 / 家庭 / 骑行)':'备注名称 (如：队友 / 老婆)')+'</label>'+
+    '<input class="minput" id="ceName" maxlength="20" value="'+esc(c.name)+'" placeholder="'+(isCh?'频道名称 (如：车队 / 家庭 / 骑行)':'备注名称 (如：队友 / 老婆)')+'">'+
+    '<div class="mfoot"><button class="mbtn act" id="ceSave">保存</button>'+
+    (c.name||contacts.some(x=>x.id===id)?'<button class="mbtn" id="ceDel">删除</button>':'')+
+    '<button class="mbtn" id="ceCancel">取消</button></div>');
+  $('ceClose').onclick=$('ceCancel').onclick=closeModal;
+  $('ceSave').onclick=()=>{
+    const name=$('ceName').value.trim();
+    contacts=contacts.filter(x=>!(x.id===id&&x.isChannel===isCh));
+    contacts.unshift({id,name,isChannel:isCh});jsave(P.contacts,contacts);
+    closeModal();logx(isCh?'频道 CH '+id+' 设置已保存':'已存号','g');
+    if(deckView==='bank')renderBank();updateUI();
+  };
+  const d=$('ceDel');if(d)d.onclick=()=>{
+    contacts=contacts.filter(x=>!(x.id===id&&x.isChannel===isCh));jsave(P.contacts,contacts);
+    closeModal();logx('已从寻呼历史移除','w');
+    if(deckView==='bank')renderBank();
+  };
+}
+
+/* ================== BbPagerInboxDialog ================== */
+function fmtTime(ts){const d=new Date(ts);return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');}
+let inboxDir='in',inboxIdx=0;
+function inboxList(){return pagerMessages.filter(m=>m.isIncoming=== (inboxDir==='in'));}
+function openInbox(){
+  inboxDir='in';inboxIdx=0;renderInbox();
+}
+function renderInbox(){
+  const list=inboxList(),un=unreadCount();
+  if(inboxIdx>=list.length)inboxIdx=Math.max(0,list.length-1);
+  const m=list[inboxIdx];
+  const body=list.length?list.map((x,i)=>
+    '<div class="pmsg '+(x.isIncoming&&!x.isRead?'unread':'')+'" data-i="'+i+'">'+
+      '<div class="h"><span>'+(x.isBroadcast?'公告':x.channelId?'频道 群发':'')+' '+
+        (x.isIncoming?'来自 '+(x.senderRegion?x.senderRegion+' · ':'')+esc(x.peerId):'发往 '+esc(x.peerId))+
+        (x.channelId?' · CH '+esc(x.channelId):'')+'</span><span>'+fmtTime(x.timestamp)+(x.isIncoming&&!x.isRead?' · 未读':'')+'</span></div>'+
+      '<div class="b">'+esc(x.text)+'</div></div>').join('')
+    :'<div class="bank-empty">'+(inboxDir==='in'
+      ?'【 暂无收件传呼消息 】<br>收到文字时绿屏将提示「您有一条消息待查看」'
+      :'【 暂无已发传呼记录 】<br>你发出的单人传呼与频道群发将记录在此')+'</div>';
+  openModal('<h2>WHAT BB · 寻呼机 <button class="x" id="piClose">返回</button></h2>'+
+    '<div class="sub">RETRO NUMERIC & TEXT PAGER</div>'+
+    '<div class="mrow"><button class="mbtn'+(inboxDir==='in'?' act':'')+'" id="piIn">收件</button>'+
+      '<button class="mbtn'+(inboxDir==='out'?' act':'')+'" id="piOut">已发</button>'+
+      '<button class="mbtn" id="piAll">全部已读</button></div>'+
+    '<div class="pager-num">· '+un+' 未读 ('+list.length+') · '+((inboxIdx+1)||0)+' / '+list.length+'</div>'+
+    '<div class="plist" id="piList">'+body+'</div>'+
+    '<div class="mrow"><button class="mbtn" id="piPrev">上一条</button><button class="mbtn" id="piNext">下一条</button>'+
+      (m?'<button class="mbtn" id="piReply">回传呼</button>':'')+
+      '<button class="mbtn" id="piCompose">再发一条</button><button class="mbtn act" id="piSend">发传呼</button></div>'+
+    '<div class="mrow"><button class="mbtn" id="piDel">删</button>'+
+      '<button class="mbtn" id="piClear">'+(inboxDir==='in'?'清空收件':'清空已发')+'</button>'+
+      '<button class="mbtn" id="piBack">返回对讲机</button></div>',true);
+  $('piClose').onclick=$('piBack').onclick=()=>{closeModal();};
+  $('piIn').onclick=()=>{inboxDir='in';inboxIdx=0;renderInbox();};
+  $('piOut').onclick=()=>{inboxDir='out';inboxIdx=0;renderInbox();};
+  $('piAll').onclick=()=>{pagerMessages.forEach(x=>{if(x.isIncoming)x.isRead=true;});jsave(P.pager,pagerMessages);
+    updateUI();renderInbox();logx('全部已读','g');};
+  $('piPrev').onclick=()=>{if(inboxIdx>0){inboxIdx--;renderInbox();}};
+  $('piNext').onclick=()=>{if(inboxIdx<list.length-1){inboxIdx++;renderInbox();}};
+  const d=$('piReply');if(d)d.onclick=()=>{openCompose(m.channelId||m.peerId,!!m.channelId);};
+  $('piCompose').onclick=()=>openCompose(m?m.channelId||m.peerId:'',!!(m&&m.channelId));
+  $('piSend').onclick=()=>openCompose();
+  $('piDel').onclick=()=>{if(!m)return;pagerMessages=pagerMessages.filter(x=>x.id!==m.id);
+    jsave(P.pager,pagerMessages);updateUI();renderInbox();};
+  $('piClear').onclick=()=>{pagerMessages=pagerMessages.filter(x=>x.isIncoming!==(inboxDir==='in'));
+    jsave(P.pager,pagerMessages);updateUI();renderInbox();logx(inboxDir==='in'?'清空收件':'清空已发','g');};
+  [...$('piList').querySelectorAll('.pmsg')].forEach(el=>el.onclick=()=>{
+    const x=list[+el.dataset.i];if(!x||!x.isIncoming||x.isRead)return;
+    x.isRead=true;jsave(P.pager,pagerMessages);updateUI();renderInbox();});
+}
+$('fnInbox').onclick=openInbox;
+
+/* ================== BbPagerComposeDialog ================== */
+const QUICK=['各位台友大家好，','欢迎收听 WHAT BB 官方电台，','温馨提示：','感谢大家收听！','在吗？','回电！','收到','马上到'];
+let composeTab='single';
+function openCompose(prefill,isCh){
+  composeTab=isCh?'channel':'single';
+  const ti=targetInfo();
+  const start=prefill||ti.value||cfg.target||'';
+  const st=peerStatuses[start];
+  const stateLine=!start?'正在查询对方在线状态...'
+    :st==='offline'?'对方当前离线 · 将委托 007 寻呼员离线转达'
+    :st==='busy'?'对方通话中 · 可正常接收文字'
+    :st==='muted'?'对方静音 · 消息静默送达'
+    :st==='online'?'对方在线 · 发送后立即嘀嘀响'
+    :'正在查询对方在线状态...';
+  const online=plazaUsers.filter(u=>u.id&&u.status!=='offline');
+  openModal('<h2>'+(composeTab==='channel'?'频道群发 BB 传呼':'发送 BB 机文字传呼')+' <button class="x" id="pcClose">取消</button></h2>'+
+    '<div class="sub">RETRO NUMERIC & TEXT PAGER</div>'+
+    '<div class="mrow"><button class="mbtn'+(composeTab==='single'?' act':'')+'" id="pcSingle">单人</button>'+
+      '<button class="mbtn'+(composeTab==='channel'?' act':'')+'" id="pcChannel">频道</button></div>'+
+    '<label class="mlabel" id="pcLabel">'+(composeTab==='channel'?'4 位或 5 位频道号 (同频道成员均可收到)':'对方 6 位号码')+'</label>'+
+    '<input class="minput" id="pcTarget" inputmode="numeric" maxlength="6" value="'+esc(start)+'" placeholder="'+
+      (composeTab==='channel'?'输入 4 位公频或 5 位专频号':'输入 6 位数字号码')+'">'+
+    '<div class="mstate" id="pcState">'+stateLine+'</div>'+
+    '<div class="sub">在线台友快选（点击自动填号）</div>'+
+    '<div class="chips" id="pcChips">'+(online.length?online.slice(0,8).map(u=>
+      '<button class="chip" data-id="'+esc(u.id)+'">['+esc(contactName(u.id)||u.status_tag||'')+'] '+esc(u.id)+'</button>').join('')
+      :'<span class="mstate">当前频道暂无在线成员，发出可能无人收到</span>')+'</div>'+
+    '<label class="mlabel" id="pcTextLabel">传呼文字内容 (0/200)</label>'+
+    '<textarea class="minput" id="pcText" maxlength="200" placeholder="'+esc(composeTab==='channel'?'在线设备立即嘀嘀响，离线设备上线后自动补发':'对方屏幕将直接提示「您有一条消息待查看」')+'"></textarea>'+
+    '<div class="sub">'+esc(composeTab==='channel'?'在线设备立即嘀嘀响，离线设备上线后自动补发':'对方屏幕将直接提示「您有一条消息待查看」')+'</div>'+
+    '<div class="sub">快捷短语</div><div class="chips" id="pcQuick">'+
+      QUICK.map(q=>'<button class="chip" data-q="'+esc(q)+'">'+esc(q)+'</button>').join('')+'</div>'+
+    '<div class="mfoot"><button class="mbtn act" id="pcSend">'+(composeTab==='channel'?'群发传呼':'发射传呼')+'</button>'+
+      '<button class="mbtn" id="pcCancel">取消</button></div>',true);
+  const doState=()=>{
+    const v=$('pcTarget').value.replace(/\D/g,'');
+    const s=peerStatuses[v];
+    $('pcState').textContent=!v?'正在查询对方在线状态...'
+      :composeTab==='channel'?(channelCounts[v]!=null?'频道当前有 '+channelCounts[v]+' 人在线':'当前频道暂无在线成员，发出可能无人收到')
+      :s==='offline'?'对方当前离线 · 将委托 007 寻呼员离线转达'
+      :s==='busy'?'对方通话中 · 可正常接收文字'
+      :s==='muted'?'对方静音 · 消息静默送达'
+      :s==='online'?'对方在线 · 发送后立即嘀嘀响':'正在查询对方在线状态...';
+  };
+  const switchTab=t=>{composeTab=t;const v=$('pcTarget').value;
+    closeModal();openCompose(v,t==='channel');
+  };
+  $('pcSingle').onclick=()=>{if(composeTab!=='single')switchTab('single');};
+  $('pcChannel').onclick=()=>{if(composeTab!=='channel')switchTab('channel');};
+  $('pcTarget').oninput=()=>{const v=$('pcTarget').value.replace(/\D/g,'');$('pcTarget').value=v;
+    doState();if(v)send({type:'query_status',ids:[v]});};
+  $('pcText').oninput=()=>{$('pcTextLabel').textContent='传呼文字内容 ('+$('pcText').value.length+'/200)';};
+  [...$('pcChips').querySelectorAll('.chip')].forEach(b=>b.onclick=()=>{
+    $('pcTarget').value=b.dataset.id;doState();send({type:'query_status',ids:[b.dataset.id]});});
+  [...$('pcQuick').querySelectorAll('.chip')].forEach(b=>b.onclick=()=>{
+    const t=$('pcText');t.value=(t.value+b.dataset.q).slice(0,200);
+    $('pcTextLabel').textContent='传呼文字内容 ('+t.value.length+'/200)';});
+  $('pcClose').onclick=$('pcCancel').onclick=closeModal;
+  $('pcSend').onclick=()=>{
+    const target=$('pcTarget').value.replace(/\D/g,''),text=$('pcText').value.trim();
+    if(!text){logx('传呼文字内容不能为空','w');return;}
+    const ok=composeTab==='channel'?/^\d{4,5}$/.test(target):/^\d{6}$/.test(target);
+    if(!ok){logx(composeTab==='channel'?'请输入完整的 4 位频道号':'请输入完整的 6 位数字号码','w');return;}
+    if(!connected){logx('当前离线，无法发送 BB 传呼','e');return;}
+    const mid=uuid();pendingOutgoingPagers[mid]={target,text,isChannel:composeTab==='channel'};
+    if(composeTab==='channel')send({type:'channel_pager_send',channel:target,text,msg_id:mid});
+    else send({type:'pager_send',to:target,text,msg_id:mid});
+    closeModal();logx('发射传呼','g');
+  };
+  if(start)send({type:'query_status',ids:[start]});
+}
+$('fnCompose').onclick=()=>openCompose();
+
+/* ============ SettingsFrame / SettingPage（APK SettingsNavigation.kt 复刻） ============
+   文案取自 SettingPage 枚举与各 *Settings.kt 的重组信息；分组名也来自枚举。 */
+const TONE_NAME={CLASSIC:'经典手台',MOTOROLA_MDC:'摩托 TRBO',MOTOROLA_ASTRO:'摩托 ASTRO'};
+const SET_GROUPS=[
+  {g:'使用偏好',items:[
+    ['PROFILE','呼号设置','本机 6 位号码'],
+    ['SOUND','对讲与声音','真实对讲机 & BB机音效'],
+    ['SKIN','外观与主题','机身主题皮肤']]},
+  {g:'功能',items:[
+    ['PAGER','BB 机与消息','新消息提示音 / 新消息振动']]},
+  {g:'系统',items:[
+    ['NETWORK','后台运行与连接','刷新重连对讲频道'],
+    ['ABOUT','关于 WHAT BB','当前版本 v1.6.13']]}
+];
+const SET_TITLES={PROFILE:'呼号设置',SOUND:'对讲与声音',SKIN:'外观与主题',
+  PAGER:'BB 机与消息',NETWORK:'后台运行与连接',ABOUT:'关于 WHAT BB'};
+let setPageNow='HOME',setMore=true,drawerOpen=false,pendingSuggestedId='';
+
+const setRow=(title,sub,ctrl)=>'<div class="setrow'+(ctrl&&ctrl.indexOf('seg3')>=0?' segrow':'')+'"><div class="tx">'+title+
+  (sub?'<span class="sb">'+sub+'</span>':'')+'</div>'+(ctrl||'')+'</div>';
+const setRowWide=(title,sub,ctrl)=>setRow(title,sub,ctrl).replace('class="setrow"','class="setrow widerow"');
+const setSw=(k,on)=>'<label class="sw2"><input type="checkbox" data-set="'+k+'"'+(on?' checked':'')+'><i></i></label>';
+const setSeg=(k,opts,cur)=>'<div class="seg3">'+opts.map(o=>'<button data-seg="'+k+'" data-v="'+o[0]+'"'+
+  (cur===o[0]?' class="act"':'')+'>'+o[1]+'</button>').join('')+'</div>';
+const setPage=(id,inner)=>'<div class="setpage" id="pg_'+id+'" data-page="'+id+'">'+
+  '<div class="setgroup">'+SET_TITLES[id]+'</div>'+inner+'</div>';
+
+function buildSetGroups(){
+  $('setGroups').innerHTML=SET_GROUPS.map((g,gi)=>
+    '<div data-gi="'+gi+'"><div class="setgroup">'+g.g+'</div><div class="setlist">'+
+    g.items.map(it=>'<div class="setitem" data-page="'+it[0]+'"><span class="ic">·</span>'+
+      '<span class="tx">'+it[1]+'<span class="sb">'+it[2]+'</span></span>'+
+      '<span class="val" data-val="'+it[0]+'"></span><span class="ar">›</span></div>').join('')+
+    '</div></div>').join('');
+  [...$('setGroups').querySelectorAll('.setitem')].forEach(el=>el.onclick=()=>showSetPage(el.dataset.page));
+}
+function buildSetPages(){
+  const P_=[];
+  /* --- ProfileSettings.kt --- */
+  P_.push(setPage('PROFILE',
+    '<div class="sethead"><div class="l1">WHAT BB   /   呼号设置</div>'+
+    '<div class="l2"><span id="headId2">--- ---</span><span id="headStatus2">未设状态</span></div></div>'+
+    '<div class="setlist">'+
+      setRow('本机 6 位号码','修改号码','<input class="fld2" id="cfgId" inputmode="numeric" maxlength="6">')+
+      setRow('我的状态（台友可见）','未设置','<input class="fld2" id="setStatusTag" maxlength="16" placeholder="未设置">')+
+      setRow('性别标识','不展示 / ♂ 男 / ♀ 女',
+        setSeg('gender',[['HIDDEN','不展示'],['MALE','♂ 男'],['FEMALE','♀ 女']],S().gender))+
+      setRow('展示我的归属地','默认关闭 · 仅在开启后于发言屏、BB消息与频道列表展示',setSw('showRegion',S().showRegion))+
+    '</div>'+
+    '<p class="setstat">呼号统一由系统随机分配，已关闭自助改号与随机摇号功能。</p>'+
+    '<button class="btn" id="btnSave">保存设置</button>'+
+    '<button class="btn" id="btnUseSuggested" style="display:none">采用服务端建议号</button>'+
+    '<p class="note" id="cfgDirNote"></p>'));
+  /* --- AudioSettings.kt --- */
+  P_.push(setPage('SOUND',
+    '<div class="setlist">'+
+      setRow('真实对讲机 & BB机音效','按麦、松麦、BB 寻呼及 3D 电视桌台互动音效',setSw('sfx',S().sfx))+
+      setRow('发射提示音风格','切换按麦起始音与松麦尾音；摩托模式自带经典许可起始音，松麦将 MDC-1200 蛙叫随语音发给对方（点击试听完整效果）',
+        setSeg('pttEndTone',[['CLASSIC','经典手台'],['MOTOROLA_MDC','摩托 TRBO'],['MOTOROLA_ASTRO','摩托 ASTRO']],S().pttEndTone))+
+      setRow('手台人声滤波','300Hz–3400Hz 模拟真实对讲机清晰人声',setSw('voiceFilter',S().voiceFilter))+
+      setRow('按键反馈音','跟随电台总音效开关',setSw('keySound',S().keySound))+
+      setRow('频道语音播报','切台成功后用 Edge 神经语音读出号码和名称',
+        setSw('voiceBroadcast',S().voiceBroadcast))+
+      setRow('播报语音','Microsoft Edge 大声朗读的同款在线神经语音',
+        setSeg('ttsVoice',TTS_VOICES,S().ttsVoice))+
+    '</div><button class="btn" id="btnTryTone">点击试听完整效果</button>'+
+    '<button class="btn" id="btnTryBroadcast">试听播报</button>'));
+  /* --- AppearanceSettings.kt --- */
+  P_.push(setPage('SKIN',
+    '<div class="setlist">'+
+      setRow('机身主题皮肤','黑钛·复古绿','<span class="val">RETRO_GREEN</span>')+
+      setRow('主题动效','LCD 装饰、天气和满屏粒子，不影响对讲提示',setSw('effects',S().effects))+
+    '</div>'+
+    '<p class="setstat">节日限定 / 特色主题按需下载，不占安装包体积。</p>'));
+  /* --- PagerSettings.kt --- */
+  P_.push(setPage('PAGER',
+    '<div class="setlist">'+
+      setRow('新消息提示音','收到 BB 消息时播放寻呼音',setSw('pagerSound',S().pagerSound))+
+      setRow('新消息振动','收到 BB 消息时振动提醒',setSw('pagerVibrate',S().pagerVibrate))+
+      setRow('WHAT BB 寻呼机来信提醒','后台收到 BB 机消息时弹出横幅提醒（配合复古嘀嘀声）',
+        setSw('browserNotify',S().browserNotify))+
+    '</div><p class="setstat" id="pagerSfxNote">仅在电台待机时提醒。静音或关机时保持安静。</p>'+
+    '<button class="btn" id="btnAskNotify">授权浏览器通知</button>'));
+  /* --- ConnectionSettings.kt + Web 端连接配置 --- */
+  P_.push(setPage('NETWORK',
+    '<div class="setlist">'+
+      setRow('断线自动重连','','<label class="sw2"><input type="checkbox" id="cfgAuto"><i></i></label>')+
+      setRow('麦克风已授权','授权麦克风','<button class="bk" id="btnMic">授权麦克风</button>')+
+      setRowWide('中转服务器地址','','<input class="fld2 wide" id="cfgUrl" spellcheck="false">')+
+      setRowWide('设备 token','','<input class="fld2 wide" id="cfgToken" spellcheck="false">')+
+      setRowWide('access_key','','<input class="fld2 wide" id="cfgKey" spellcheck="false">')+
+    '</div>'+
+    '<button class="btn primary" id="btnConn">刷新重连对讲频道</button>'+
+    '<button class="btn" id="btnDisc">断开</button>'+
+    '<button class="btn danger" id="btnQuit">退出服务（关闭程序）</button>'+
+    '<p class="note" id="modeNote"></p>'+
+    '<div class="setgroup">查看后台运行诊断（连接 / 心跳 / 锁状态）</div>'+
+    '<div class="setlog log" id="log"></div>'));
+  /* --- AboutSettings.kt --- */
+  P_.push(setPage('ABOUT',
+    '<div class="sethead"><div class="l1">关于 WHAT BB</div>'+
+    '<div class="l2"><span>当前版本 v1.6.13</span><span class="beta">BETA</span></div>'+
+    '<div class="l3"><span>WHAT BB 实验室</span><span>UHF·FM·BB</span></div></div>'+
+    '<div class="setlist">'+setRow('检查更新','支持应用内一键检测并下载新版',
+      '<button class="bk" id="btnUpdate">检查更新</button>')+'</div>'+
+    '<p class="setstat" id="updateNote">点击检查更新，从 GitHub 获取最新版本</p>'));
+  $('setPages').innerHTML=P_.join('');
+  logEl=$('log');
+}
+function showSetPage(id){
+  setPageNow=id;
+  $('setHome').classList.toggle('act',id==='HOME');
+  [...$('setPages').children].forEach(p=>p.classList.toggle('act',p.dataset.page===id));
+  $('setTitle').textContent=id==='HOME'?'设置':'WHAT BB   /   '+SET_TITLES[id];
+  $('btnSetBack').textContent=id==='HOME'?'返回':'返回';
+  document.querySelector('.setbody').scrollTo(0,0);
+  refreshSetValues();
+}
+function refreshSetValues(){
+  $('headId').textContent=cfg.id||'--- ---';
+  $('headStatus').textContent=S().statusTag||'未设状态';
+  const h2=$('headId2'),hs=$('headStatus2');
+  if(h2)h2.textContent=cfg.id||'--- ---';if(hs)hs.textContent=S().statusTag||'未设状态';
+  const vals={PROFILE:cfg.id,
+    SOUND:S().sfx?('已开启 · '+TONE_NAME[S().pttEndTone]):'关闭',SKIN:'黑钛·复古绿',
+    PAGER:S().pagerSound?'已开启':'关闭',NETWORK:connected?'已连接':'未连接',ABOUT:'v1.6.13'};
+  document.querySelectorAll('[data-val]').forEach(e=>e.textContent=vals[e.dataset.val]||'');
+  const pn=$('pagerSfxNote');
+  if(pn)pn.textContent=S().sfx?'仅在电台待机时提醒。静音或关机时保持安静。':'对讲与声音中的总音效已关闭';
+  $('btnSetMore').textContent=setMore?'收起更多设置':'显示全部设置';
+  SET_GROUPS.forEach((g,gi)=>{
+    const el=$('setGroups').querySelector('[data-gi="'+gi+'"]');
+    if(el)el.style.display=(!setMore&&gi>0)?'none':'';
+  });
+  const ub=$('btnUpdate');if(ub)ub.disabled=false;
+}
+function syncSegUI(){
+  document.querySelectorAll('[data-seg]').forEach(e=>e.classList.toggle('act',e.dataset.v===S()[e.dataset.seg]));
+}
+function setPref(k,v){S()[k]=v;saveCfg();syncSegUI();applySetVisual();refreshSetValues();
+  flushRemote(true);                       // 配置改动立刻落盘，不等 180ms 防抖
+  if(k==='pttEndTone'){sfxTone('down');logx('发射提示音风格 · '+TONE_NAME[v],'g');}
+  if(k==='ttsVoice')logx('播报语音 · '+TTS_NAME[v],'g');
+  if(k==='browserNotify'&&v)askNotify();
+  if(k==='keySound'&&v)sfxTone('key');}
+function applySetVisual(){
+  document.body.classList.toggle('no-effects',!S().effects);
+  const cap=window.__capNode;
+  if(cap&&cap.port)cap.port.postMessage({filter:!!S().voiceFilter});
+}
+/* ===== RadioSoundEffects 复刻（classes3.dex -> com/whatbb/walkie/audio/RadioSoundEffects;） =====
+   APK 用代码合成 16kHz Int16 PCM，不是播 wav、也不是 OscillatorNode。
+   以下时长/频率/包络/幅度全部取自 build*Pcm 方法的 const-wide 常量：
+     buildPttStartPcm          0.085s 1150Hz exp(-90t) scale28000
+     buildMotorolaTrboStartPcm 0.04s  2π,0.02/0.94/0.09/0.42 scale28000
+     buildMotorolaAstroStartPcm0.155s 910Hz(5717.6986=2π*910) scale28000
+     buildPttEndPcm            0.185s 1760/1320Hz scale28000
+     buildKeyClickPcm          0.016s 980Hz scale22000
+     buildPagerBeepPcm         2450/4900Hz scale28000
+     buildPagerSentPcm         1650/2200Hz scale26000
+     buildIncomingStartPcm     1380/1820Hz scale28000
+     buildIncomingEndPcm       scale26000
+     buildBusyPcm              480/420Hz scale26000
+     buildMotorolaMdcTailPcm   1200/1800Hz FSK, 29000
+   encodeMdc1200PacketBits / computeMdcCrc16 的多项式 33800=0x8408 (CRC-16/KERMIT)，
+   初值 65535=0xFFFF；opcode 111=0x6F 即 MDC-1200 PTT-ID；数据 40bit + CRC 16bit。 */
+const SR=16000;
+const sfxCache={};
+function pcmNew(dur,samples){const n=samples||Math.max(1,Math.round(dur*SR));return new Float32Array(n);}
+function pcmEnv(i,n,a,r){const t=i/n;return Math.max(0,Math.min(1,t/(a||.08),(1-t)/(r||.35)));}
+function pcmTone(buf,f,g,decay,from,to,phase){
+  const n=buf.length,a=Math.floor((from||0)*n),b=Math.min(n,Math.ceil((to==null?1:to)*n));
+  for(let i=a;i<b;i++){
+    const t=(i-a)/SR,e=Math.exp(-(decay||0)*t)*pcmEnv(i,n,.06,.3);
+    buf[i]+=g*e*Math.sin(2*Math.PI*f*t+(phase||0));
+  }
+}
+function pcmNoise(buf,g,from,to){
+  const n=buf.length,a=Math.floor((from||0)*n),b=Math.min(n,Math.ceil((to==null?1:to)*n));
+  for(let i=a;i<b;i++)buf[i]+=g*(Math.random()*2-1)*pcmEnv(i,n,.06,.3);
+}
+function pcmFinish(buf,scale){const o=new Int16Array(buf.length);
+  for(let i=0;i<buf.length;i++)o[i]=clamp(Math.round(buf[i]*scale),-32768,32767);return o;}
+/* start 三选一：对应 PttEndTone ordinal 0/1/2 */
+function sfxStart(tone){
+  const k='start_'+tone;
+  if(sfxCache[k])return sfxCache[k];
+  let b,scale=28000;
+  if(tone==='MOTOROLA_MDC'){
+    b=pcmNew(.04);pcmTone(b,1800,.62,0,0,1);pcmNoise(b,.07,0,.42);pcmTone(b,1200,.28,0,.5,1);
+  }else if(tone==='MOTOROLA_ASTRO'){
+    b=pcmNew(.155);pcmTone(b,910,.88,3.2);pcmTone(b,1820,.11,6,.15,.8);pcmNoise(b,.08,0,.42);
+  }else{
+    b=pcmNew(.085);pcmTone(b,1150,.78,90);pcmNoise(b,.02,0,.35);
+    pcmTone(b,2300,.16,120,.4,1);pcmTone(b,575,.38,60,0,1);
+  }
+  return sfxCache[k]=pcmFinish(b,scale);
+}
+/* MDC-1200 包：radioId 数字 -> 40bit 数据 + CRC16(0x8408, 初值 0xFFFF) */
+function mdcCrc16(bits){
+  // CRC-16/KERMIT：反射多项式 0x8408，初值 0xFFFF（DEX computeMdcCrc16）
+  let crc=0xffff;
+  for(let p=0;p<bits.length;p+=8){
+    let byte=0;for(let j=0;j<8&&p+j<bits.length;j++)byte=(byte<<1)|(bits[p+j]?1:0);
+    crc^=byte;
+    for(let k=0;k<8;k++){const m=crc&1;crc>>=1;if(m)crc^=0x8408;}
+  }
+  return crc&0xffff;
+}
+function mdcBits(radioId){
+  const id=(String(radioId||'').replace(/\D/g,'')+'000000').slice(-6);
+  // 同步 16bit + opcode 0x6F + 16bit unit id(BCD 后4位) + 8bit 参数 = 40bit 数据
+  const sync=[1,0,1,0,1,0,1,0,1,0,1,0,1,0,1,0];
+  const op=0x6f, unit=parseInt(id.slice(-4),10)||0, arg=parseInt(id.slice(0,2),10)||0;
+  const data=[];
+  const push=(v,n)=>{for(let i=n-1;i>=0;i--)data.push((v>>i)&1);};
+  push(op,8);push(unit,16);push(arg,8);push(0x00,8); // 40bit
+  const crc=mdcCrc16(data);
+  return sync.concat(data,[(crc>>8)&255,crc&255].flatMap(v=>{const a=[];for(let i=7;i>=0;i--)a.push((v>>i)&1);return a;}));
+}
+/* buildMotorolaMdcTailPcm：1200/1800Hz FSK，1200baud，3200 采样(200ms) */
+function sfxMdcTail(radioId){
+  const k='mdc_'+radioId;if(sfxCache[k])return sfxCache[k];
+  const n=3200,b=pcmNew(0,n),bits=mdcBits(radioId);
+  const lead=240, spb=SR/1200, start=lead, end=Math.min(n-160,start+bits.length*spb);
+  // 前导 1200Hz 单音（DEX: 1200.0, 240）
+  for(let i=0;i<start;i++)b[i]=.62*pcmEnv(i,n,.015,.24)*Math.sin(2*Math.PI*1200*i/SR);
+  let phase=0;
+  for(let i=start;i<n;i++){
+    const bi=Math.floor((i-start)/spb);
+    const bit=bi<bits.length?bits[bi]:0;
+    const f=bit?1200:1800;             // mark=1200, space=1800
+    phase+=2*Math.PI*f/SR;
+    const seg=(i-start)/spb, fade=Math.min(1,seg/.8,(end-i)/(spb*.8));
+    const amp=.52*(bi<bits.length?1:.45)*Math.max(0,fade)*pcmEnv(i,n,.015,.24);
+    b[i]+=amp*Math.tanh(1.35*Math.sin(phase));
+    // 轻微带外噪声，DEX: 0.08/0.45
+    b[i]+=.08*(Math.random()*2-1)*pcmEnv(i,n,.015,.24);
+  }
+  return sfxCache[k]=pcmFinish(b,29000);
+}
+/* 经典/摩托 ASTRO 尾音：buildPttEndPcm 1760/1320Hz */
+function sfxEndClassic(){
+  if(sfxCache.endc)return sfxCache.endc;
+  const b=pcmNew(.185);
+  pcmTone(b,1760,.7,9,0,.52);pcmTone(b,1320,.8,11,.45,1);
+  pcmNoise(b,.075,0,.18);pcmTone(b,880,.24,14,.6,1);
+  return sfxCache.endc=pcmFinish(b,28000);
+}
+function sfxEnd(tone,radioId){return tone==='MOTOROLA_MDC'?sfxMdcTail(radioId):sfxEndClassic();}
+/* 其余 cue：按各自 build*Pcm 的频率与幅度 */
+function sfxCue(name){
+  if(sfxCache['c_'+name])return sfxCache['c_'+name];
+  let b,scale=28000;
+  switch(name){
+    case 'key': b=pcmNew(.016);pcmTone(b,980,.9,60);pcmNoise(b,.22);scale=22000;break;
+    case 'pager': b=pcmNew(.56);
+      [0,.14,.28,.42].forEach((t,i)=>{pcmTone(b,2450,.42,7,t,t+.105);pcmTone(b,4900,.15,8,t,t+.105);});
+      pcmNoise(b,.065,0,.56);break;
+    case 'sent': b=pcmNew(.14);pcmTone(b,1650,.82,14,0,.55);pcmTone(b,2200,.8,16,.45,1);pcmNoise(b,.055,0,.3);scale=26000;break;
+    case 'incoming': b=pcmNew(.13);pcmTone(b,1380,.7,6);pcmTone(b,1820,.36,8,.15,1);scale=28000;break;
+    case 'online': b=pcmNew(.16);pcmTone(b,660,.42,8,0,.4);pcmTone(b,880,.48,8,.3,.75);pcmTone(b,1320,.52,8,.6,1);break;
+    case 'offline': b=pcmNew(.22);pcmTone(b,880,.45,9,0,.4);pcmTone(b,660,.42,10,.3,.75);pcmTone(b,440,.4,11,.6,1);break;
+    case 'error': case 'busy': b=pcmNew(.26);pcmTone(b,480,.85,7,0,.55);pcmTone(b,420,.85,8,.45,1);scale=26000;break;
+    case 'channel': b=pcmNew(.15);pcmTone(b,523,.6,8,0,.5);pcmTone(b,784,.6,8,.5,1);break;
+    default: b=pcmNew(.016);pcmTone(b,980,.9,60);scale=22000;
+  }
+  return sfxCache['c_'+name]=pcmFinish(b,scale);
+}
+/* 播放：AudioBuffer 直接吐合成好的 Int16 PCM（与 APK 的 AudioTrack 等价） */
+let sfxCtx=null;
+function sfxPlay(pcm){
+  if(!S().sfx)return;
+  try{
+    const C=window.AudioContext||window.webkitAudioContext;if(!C)return;
+    if(!sfxCtx)sfxCtx=new C({sampleRate:SR});if(sfxCtx.state==='suspended')sfxCtx.resume();
+    const buf=sfxCtx.createBuffer(1,pcm.length,SR),ch=buf.getChannelData(0);
+    for(let i=0;i<pcm.length;i++)ch[i]=pcm[i]/32768;
+    const s=sfxCtx.createBufferSource();s.buffer=buf;
+    const g=sfxCtx.createGain();g.gain.value=.85;
+    s.connect(g).connect(sfxCtx.destination);s.start();
+  }catch(e){}
+}
+function sfxTone(kind){
+  if(kind==='down')return sfxPlay(sfxStart(S().pttEndTone));
+  if(kind==='up')return sfxPlay(sfxEnd(S().pttEndTone,cfg.id));
+  if(kind==='key'&&!S().keySound)return;
+  return sfxPlay(sfxCue(kind));
+}
+/* 松麦：摩托 TRBO 把 MDC-1200 蛙叫编码成 ADPCM 帧随语音发给对方
+   （AudioSettingsKt 原文：松麦将 MDC-1200 蛙叫随语音发给对方） */
+function sendSfxTail(tone){
+  if(!ws||ws.readyState!==1)return;
+  if(tone!=='MOTOROLA_MDC')return;
+  const pcm=sfxMdcTail(cfg.id);encIndex=0;
+  for(let i=0;i+FRAME<=pcm.length;i+=FRAME){
+    try{ws.send(ADPCM.encode(pcm.slice(i,i+FRAME)));}catch(e){}
+  }
+}
+/* 点击试听完整效果 = playPttEndPreview：start + 0.24s 静音 + end（DEX const-wide 0.24） */
+function sfxPreview(){
+  const a=sfxStart(S().pttEndTone),b=sfxEnd(S().pttEndTone,cfg.id);
+  const gap=new Int16Array(Math.round(.24*SR)),out=new Int16Array(a.length+gap.length+b.length);
+  out.set(a,0);out.set(gap,a.length);out.set(b,a.length+gap.length);
+  sfxPlay(out);
+}
+/* ===== 频道语音播报：Edge 神经语音（Read Aloud）=====
+   主路径：/api/tts 由 exe 用 Edge 语音协议合成 mp3，页面直接播，
+           不依赖浏览器是否装了中文语音包。
+   回退：Web Speech API 优先挑 Microsoft ... Online (Natural) 的 Edge 语音，
+          voiceschanged 后再取（Edge 在线语音是异步出现的）。 */
+const TTS_VOICES=[
+  ['zh-CN-XiaoxiaoNeural','晓晓'],
+  ['zh-CN-YunxiNeural','云希'],
+  ['zh-CN-XiaoyiNeural','晓伊'],
+  ['zh-CN-YunjianNeural','云健'],
+  ['zh-CN-liaoning-XiaobeiNeural','小北']];
+const TTS_FULL={'zh-CN-XiaoxiaoNeural':'晓晓 · 女声','zh-CN-YunxiNeural':'云希 · 男声',
+  'zh-CN-XiaoyiNeural':'晓伊 · 女声','zh-CN-YunjianNeural':'云健 · 男声',
+  'zh-CN-liaoning-XiaobeiNeural':'小北 · 辽宁'};
+const TTS_NAME=v=>TTS_FULL[v]||'晓晓 · 女声';
+let ttsAudio=null,ttsSeq=0;
+function ttsStop(){if(ttsAudio){try{ttsAudio.pause();ttsAudio.src='';}catch(e){}ttsAudio=null;}}
+async function edgeSpeak(text){
+  const seq=++ttsSeq,voice=S().ttsVoice||'zh-CN-XiaoxiaoNeural';
+  try{
+    const r=await fetch('/api/tts?text='+encodeURIComponent(text)+'&voice='+encodeURIComponent(voice));
+    if(!r.ok)throw new Error('HTTP '+r.status);
+    const blob=await r.blob();
+    if(seq!==ttsSeq)return true;
+    ttsStop();
+    const a=new Audio(URL.createObjectURL(blob));ttsAudio=a;
+    a.onended=a.onerror=()=>{try{URL.revokeObjectURL(a.src);}catch(e){}if(ttsAudio===a)ttsAudio=null;};
+    await a.play();
+    logx('◀ 正在直接播报来自 Edge 语音 · '+TTS_NAME(voice),'g');
+    return true;
+  }catch(e){
+    if(seq!==ttsSeq)return true;
+    return false;
+  }
+}
+function waitVoices(){
+  return new Promise(res=>{
+    const vs=()=>speechSynthesis.getVoices();
+    if(vs().length)return res(vs());
+    let done=false;const fin=()=>{if(done)return;done=true;speechSynthesis.removeEventListener('voiceschanged',fin);res(vs());};
+    speechSynthesis.addEventListener('voiceschanged',fin);
+    setTimeout(fin,800);
+  });
+}
+async function webSpeechSpeak(text){
+  if(!('speechSynthesis' in window))return false;
+  const all=await waitVoices();
+  // Edge 的神经语音：名字里带 Online (Natural) 或 Natural，中文优先晓晓
+  let v=all.find(x=>/zh-CN/i.test(x.lang)&&/Xiaoxiao.*Online \(Natural\)/i.test(x.name))
+     ||all.find(x=>/zh/i.test(x.lang)&&/Online \(Natural\)|Natural/i.test(x.name))
+     ||all.find(x=>/zh-CN/i.test(x.lang));
+  if(!v)return false;
+  speechSynthesis.cancel();
+  const u=new SpeechSynthesisUtterance(text);
+  u.voice=v;u.lang=v.lang||'zh-CN';u.rate=.9;u.pitch=1;
+  speechSynthesis.speak(u);
+  logx('◀ 正在直接播报来自 Edge 语音 · '+v.name,'g');
+  return true;
+}
+async function speakChannel(id,name,force){
+  if(!force&&!S().voiceBroadcast)return;
+  ttsStop();try{speechSynthesis&&speechSynthesis.cancel();}catch(e){}
+  const text='频道 '+String(id).split('').join(' ')+(name?'，'+name:'');
+  if(await edgeSpeak(text))return;
+  if(await webSpeechSpeak(text))return;
+  logx('无法播报，请在系统文字转语音设置中安装离线语音包','w');
+}
+/* 浏览器通知：WalkieService「WHAT BB 寻呼机来信提醒」 */
+function askNotify(){
+  if(!('Notification' in window)){logx('当前浏览器不支持通知','w');return;}
+  if(Notification.permission==='default')Notification.requestPermission().then(p=>{
+    if(p==='granted')logx('WHAT BB 寻呼机来信提醒 · 已开启','g');
+    else if(p==='denied')logx('请在浏览器设置中允许通知','w');
+  });
+  else if(Notification.permission==='denied')logx('请在浏览器设置中允许通知','w');
+  else logx('WHAT BB 寻呼机来信提醒 · 已开启','g');
+}
+function browserNotify(body){
+  if(!S().browserNotify||!('Notification' in window)||Notification.permission!=='granted')return;
+  try{
+    const n=new Notification('WHAT BB 寻呼机来信提醒',
+      {body,icon:'/favicon.png',tag:'whatbb-pager',silent:true});
+    n.onclick=()=>{window.focus();try{openInbox();}catch(e){}n.close();};
+  }catch(e){}
+}
+function pagerAlert(from,text,isBc){
+  if(state!=='IDLE'||cfg.power==='off'||cfg.mode==='mute')return;
+  if(S().pagerSound)sfxTone('pager');
+  if(S().pagerVibrate&&navigator.vibrate)navigator.vibrate([90,50,90]);
+  browserNotify(isBc?'✉ 系统广播 · '+text.slice(0,80):'✉ BB 传呼 · 来自 '+from+'：'+text.slice(0,80));
+}
+buildSetGroups();buildSetPages();
+/* ---------- 抽屉事件 ---------- */
+function openDrawer(){drawerOpen=true;$('drawer').classList.add('open');$('mask').classList.add('open');
+  showSetPage('HOME');fillForm();}
+function closeDrawer(){drawerOpen=false;$('drawer').classList.remove('open');$('mask').classList.remove('open');}
+function refreshSuggestedBtn(){const b=$('btnUseSuggested');
+  if(!b)return;b.style.display=pendingSuggestedId?'block':'none';
+  b.textContent='采用服务端建议号 '+pendingSuggestedId;}
+function fillForm(){
+  const set=(id,v)=>{const e=$(id);if(e)e.value=v==null?'':v;};
+  set('cfgUrl',cfg.url);set('cfgId',cfg.id);set('cfgToken',cfg.token);set('cfgKey',cfg.accessKey);
+  set('setStatusTag',S().statusTag||'');
+  const a=$('cfgAuto');if(a)a.checked=!!cfg.auto;
+  document.querySelectorAll('[data-set]').forEach(e=>e.checked=!!S()[e.dataset.set]);
+  syncSegUI();
+  refreshSuggestedBtn();refreshSetValues();
+}
+function readForm(){
+  const g=id=>{const e=$(id);return e?e.value.trim():null;};
+  const u=g('cfgUrl'),i=g('cfgId'),t=g('cfgToken'),k=g('cfgKey'),st=g('setStatusTag');
+  if(u!==null)cfg.url=u||defaults.url;
+  if(i!==null&&i)cfg.id=i;
+  if(t!==null&&t)cfg.token=t;
+  if(k!==null)cfg.accessKey=k;
+  if(st!==null)S().statusTag=st;
+  const a=$('cfgAuto');if(a)cfg.auto=a.checked;
+  saveCfg();
+}
+function commitSet(){
+  readForm();flushRemote(true);fillForm();updateUI();applySetVisual();
+}
+$('btnSettings').onclick=openDrawer;
+$('btnSetBack').onclick=()=>{if(setPageNow==='HOME')closeDrawer();else showSetPage('HOME');};
+$('btnSetMore').onclick=()=>{setMore=!setMore;refreshSetValues();};
+document.addEventListener('change',e=>{
+  const el=e.target;
+  if(el.dataset&&el.dataset.set){setPref(el.dataset.set,el.checked);return;}
+  if(['cfgUrl','cfgId','cfgToken','cfgKey','setStatusTag','cfgAuto'].includes(el.id))commitSet();
+});
+document.addEventListener('click',e=>{
+  const b=e.target.closest('[data-seg]');if(!b)return;
+  setPref(b.dataset.seg,b.dataset.v);
+});
+$('btnUseSuggested').onclick=()=>{
+  if(!pendingSuggestedId)return;
+  cfg.id=pendingSuggestedId;pendingSuggestedId='';refreshSuggestedBtn();
+  saveCfg();flushRemote(true);fillForm();updateUI();
+  logx('本机号已改为 '+cfg.id+' · 正在以新号重新注册','w');
+  if(connected)forceReconnect();
+};
+$('btnSave').onclick=()=>{
+  const oldId=cfg.id;
+  commitSet();logx('设置已保存','g');
+  if(cfg.id!==oldId){
+    logx('本机号已改为 '+cfg.id+' · 正在以新号重新注册','w');
+    if(connected)forceReconnect();
+  }
+};
+$('btnConn').onclick=()=>{readForm();manualClose=false;if(ws){try{ws.close();}catch(e){}}
+  ws=null;connected=false;connect();};
+$('btnDisc').onclick=disconnect;
+$('btnQuit').onclick=async()=>{
+  try{await fetch('/__bye');}catch(e){}
+  logx('服务已停止 · 可关闭此页面','w');
+  $('modeNote').textContent='服务已停止，关闭标签页即可；重新双击 exe 可再次启动。';
+};
+$('btnTryTone').onclick=sfxPreview;
+$('btnTryBroadcast').onclick=()=>{if(state!=='IDLE'){logx('请在待机且空闲时试听','w');return;}
+  speakChannel(targetInfo().value||'1234','',true);logx('试听播报 · '+TTS_NAME(S().ttsVoice),'g');};
+$('btnAskNotify').onclick=askNotify;
+$('btnMic').onclick=async()=>{
+  try{const s=await navigator.mediaDevices.getUserMedia({audio:true});
+    s.getTracks().forEach(t=>t.stop());logx('麦克风已授权','g');$('btnMic').textContent='麦克风已授权';}
+  catch(e){logx('授权麦克风失败','e');}
+};
+/* 检查更新：走 exe 的 /api/update（GitHub API releases/latest + 加速 + 替换） */
+let pendingUpdate=null;
+$('btnUpdate').onclick=async()=>{
+  const n=$('updateNote'),b=$('btnUpdate');b.disabled=true;
+  try{
+    if(pendingUpdate){
+      n.textContent='正在下载并安装新版本...';
+      const r=await fetch('/api/update/apply',{method:'POST'});
+      const j=await r.json();
+      n.textContent=j.message||'更新失败';
+      if(j.ok){pendingUpdate=null;b.textContent='检查更新';logx(j.message,'g');}
+      b.disabled=false;return;
+    }
+    n.textContent='正在检查最新版本...';
+    const r=await fetch('/api/update',{cache:'no-store'});
+    const j=await r.json();
+    n.textContent=j.message||'检查更新失败';
+    if(j.current)n.textContent+=' · 本机 v'+j.current;
+    if(j.hasUpdate){pendingUpdate=j.latest;b.textContent='下载并安装 v'+j.latest;
+      logx('发现新版本 v'+j.latest+' · '+j.asset,'w');}
+    else{pendingUpdate=null;b.textContent='检查更新';}
+  }catch(e){n.textContent='检查更新失败，请检查网络后重试';}
+  b.disabled=false;
+};
+$('pwr').onclick=e=>{const l=e.target.closest('.lbl');if(l){sfxTone('key');setPower(l.dataset.v);}};
+document.addEventListener('pointerdown',e=>{
+  if(e.target.closest('.fn,.seg,.key,.mbtn,.bank-tabs button'))sfxTone('key');
+});
+
+/* ================== 定时 ================== */
+setInterval(()=>{const d=new Date();
+  $('stClock').textContent=String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');
+  if(connected){send({type:'ping',ts:String(Date.now())});if(Date.now()-lastPong>45000)forceReconnect();}
+},15000);
+setInterval(()=>{if(connected){send({type:'query_plaza'});
+  if(contacts.length)send({type:'query_status',ids:contacts.map(c=>c.id)});}},60000);
+
+/* ============ 按键自适应：范围内放到最大，统一间距 kg 不变 ============
+   方阵 3 列 4 行：宽 3*ks+4*kg，高 4*ks+5*kg。
+   ks = min((区域宽-4kg)/3, (区域高-5kg)/4)，向下取整保证不溢出。 */
+function fitKeys(){
+  const a=$('deckArea');if(!a)return;
+  const r=a.getBoundingClientRect();
+  const kg=parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--kg'))||14;
+  const byW=(r.width-4*kg)/3,byH=(r.height-5*kg)/4;
+  const ks=Math.max(24,Math.floor(Math.min(byW,byH)));
+  document.documentElement.style.setProperty('--ks',ks+'px');
+}
+window.addEventListener('resize',()=>requestAnimationFrame(fitKeys));
+
+/* ================== 初始化 ================== */
+async function boot(){
+  const hadConfig=await pullRemote();
+  if(!cfg.token)cfg.token=rnd(8);
+  if(!cfg.id)cfg.id=String(100000+Math.floor(Math.random()*899999));
+  buffer=cfg.target||'';
+  (function clock(){const d=new Date();
+    $('stClock').textContent=String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');})();
+  fillForm();updateUI();fitKeys();applySetVisual();logx('准备就绪 · 输入6位号按住即讲');
+  const qs=new URLSearchParams(location.search);
+  if(qs.get('auto')==='1'){
+    const port=qs.get('ws')||'8767';
+    cfg.url='ws://'+(location.hostname||'127.0.0.1')+':'+port+'/whatbb/ws';
+    cfg.auto=true;cfg.power='on';cfg.mode='on';
+    if(!cfg.target){cfg.target='654321';buffer='654321';}
+    saveCfg();fillForm();
+    $('pwr').dataset.p='on';[...$('pwr').querySelectorAll('.lbl')].forEach(e=>e.classList.toggle('act',e.dataset.v==='on'));
+    updateUI();setTimeout(connect,120);
+  }
+  if(!hadConfig)flushRemote(true);
+}
+boot();
+</script>
+</body>
+</html>

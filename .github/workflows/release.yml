@@ -1,0 +1,60 @@
+name: release
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: true
+
+      # 工具一律走官方源（不用任何镜像）：
+      #   Go   —— actions/setup-go 从 go-versions / go.dev/dl 官方下载（go.mod 锁 1.20.x，Win7 最后支持的分支）
+      #   UPX  —— upx/upx 官方 GitHub Release
+      #   gh   —— ubuntu-latest runner 自带 GitHub CLI
+      - name: Install UPX (official release)
+        run: |
+          set -euo pipefail
+          curl -fsSL -o /tmp/upx.tar.xz \
+            https://github.com/upx/upx/releases/download/v4.2.4/upx-4.2.4-amd64_linux.tar.xz
+          tar -xJf /tmp/upx.tar.xz -C /tmp
+          echo "/tmp/upx-4.2.4-amd64_linux" >> "$GITHUB_PATH"
+
+      - name: Check
+        run: |
+          go vet ./...
+          go test ./...
+
+      - name: Build
+        run: |
+          set -euo pipefail
+          version="${GITHUB_REF_NAME#v}"
+          mkdir -p dist
+          for target in windows/amd64 windows/386; do
+            goos="${target%/*}"
+            goarch="${target#*/}"
+            out="WHAT_BB-${goos}-${goarch}.exe"
+            CGO_ENABLED=0 GOOS="$goos" GOARCH="$goarch" \
+              go build -trimpath \
+                -ldflags "-s -w -H windowsgui -X whatbbweb/internal/update.Version=${version}" \
+                -o "dist/${out}" .
+            upx --best --lzma "dist/${out}"
+          done
+          (cd dist && sha256sum * > checksums.txt)
+
+      - name: Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" dist/* \
+            --title "$GITHUB_REF_NAME" --generate-notes
