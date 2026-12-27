@@ -93,6 +93,10 @@ func main() {
 		mux.HandleFunc("/api/tts", handleTTS)
 		mux.HandleFunc("/api/update", handleUpdateCheck)
 		mux.HandleFunc("/api/update/apply", handleUpdateApply)
+		mux.HandleFunc("/api/radio", handleRadioList)
+		mux.HandleFunc("/api/tv", handleTVList)
+		mux.HandleFunc("/api/radio/proxy", handleRadioProxy)
+		mux.HandleFunc("/hls.light.min.js", handleRadioScript)
 		mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
 			if r.URL.Path == "/__bye" {
 				w.WriteHeader(http.StatusNoContent)

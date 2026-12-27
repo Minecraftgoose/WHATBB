@@ -31,6 +31,11 @@ type persistedData struct {
 	Contacts      json.RawMessage `json:"contacts"`
 	History       json.RawMessage `json:"history"`
 	PagerMessages json.RawMessage `json:"pagerMessages"`
+	TVChannels    json.RawMessage `json:"tvChannels"`
+	Photos        json.RawMessage `json:"photos"`
+	CamRoll       json.RawMessage `json:"camRoll"`
+	CamPapers     json.RawMessage `json:"camPapers"`
+	CamTapes      json.RawMessage `json:"camTapes"`
 }
 
 type stateEnvelope struct {
@@ -39,6 +44,11 @@ type stateEnvelope struct {
 	Contacts      json.RawMessage  `json:"contacts"`
 	History       json.RawMessage  `json:"history"`
 	PagerMessages json.RawMessage  `json:"pagerMessages"`
+	TVChannels    json.RawMessage  `json:"tvChannels"`
+	Photos        json.RawMessage  `json:"photos"`
+	CamRoll       json.RawMessage  `json:"camRoll"`
+	CamPapers     json.RawMessage  `json:"camPapers"`
+	CamTapes      json.RawMessage  `json:"camTapes"`
 }
 
 func configDir() string {
@@ -206,6 +216,21 @@ func handleState(w http.ResponseWriter, r *http.Request) {
 		if len(d.PagerMessages) == 0 {
 			d.PagerMessages = json.RawMessage("[]")
 		}
+		if len(d.TVChannels) == 0 {
+			d.TVChannels = json.RawMessage("[]")
+		}
+		if len(d.Photos) == 0 {
+			d.Photos = json.RawMessage("[]")
+		}
+		if len(d.CamRoll) == 0 {
+			d.CamRoll = json.RawMessage("{}")
+		}
+		if len(d.CamPapers) == 0 {
+			d.CamPapers = json.RawMessage("{}")
+		}
+		if len(d.CamTapes) == 0 {
+			d.CamTapes = json.RawMessage("[]")
+		}
 		var cp *persistedConfig
 		if cfgOK {
 			cp = &cfg
@@ -216,12 +241,17 @@ func handleState(w http.ResponseWriter, r *http.Request) {
 			Contacts:      d.Contacts,
 			History:       d.History,
 			PagerMessages: d.PagerMessages,
+			TVChannels:    d.TVChannels,
+			Photos:        d.Photos,
+			CamRoll:       d.CamRoll,
+			CamPapers:     d.CamPapers,
+			CamTapes:      d.CamTapes,
 		}
 		w.Header().Set("Content-Type", "application/json; charset=utf-8")
 		_ = json.NewEncoder(w).Encode(out)
 
 	case http.MethodPost:
-		body, err := io.ReadAll(io.LimitReader(r.Body, 4<<20))
+		body, err := io.ReadAll(io.LimitReader(r.Body, 32<<20))
 		if err != nil {
 			http.Error(w, "读取失败", http.StatusBadRequest)
 			return
@@ -231,6 +261,11 @@ func handleState(w http.ResponseWriter, r *http.Request) {
 			Contacts      interface{}            `json:"contacts"`
 			History       interface{}            `json:"history"`
 			PagerMessages interface{}            `json:"pagerMessages"`
+			TVChannels    interface{}            `json:"tvChannels"`
+			Photos        interface{}            `json:"photos"`
+			CamRoll       interface{}            `json:"camRoll"`
+			CamPapers     interface{}            `json:"camPapers"`
+			CamTapes      interface{}            `json:"camTapes"`
 		}
 		if err := json.Unmarshal(body, &in); err != nil {
 			http.Error(w, "JSON 不合法", http.StatusBadRequest)
@@ -246,6 +281,11 @@ func handleState(w http.ResponseWriter, r *http.Request) {
 			Contacts:      asRaw(in.Contacts),
 			History:       asRaw(in.History),
 			PagerMessages: asRaw(in.PagerMessages),
+			TVChannels:    asRaw(in.TVChannels),
+			Photos:        asRaw(in.Photos),
+			CamRoll:       asRaw(in.CamRoll),
+			CamPapers:     asRaw(in.CamPapers),
+			CamTapes:      asRaw(in.CamTapes),
 		}
 		db, _ := json.MarshalIndent(d, "", "  ")
 		stateMu.Lock()
