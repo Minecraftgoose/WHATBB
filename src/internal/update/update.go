@@ -389,7 +389,7 @@ func Newer(latest, current string) bool {
 
 func parseVer(s string) ([4]int, bool) {
 	var out [4]int
-	s = strings.TrimSpace(strings.TrimPrefix(s, "v"))
+	s = strings.TrimSpace(strings.TrimPrefix(strings.TrimSpace(s), "v"))
 	parts := strings.Split(s, ".")
 	if len(parts) < 2 || len(parts) > 4 {
 		return out, false
