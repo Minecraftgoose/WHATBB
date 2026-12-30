@@ -132,6 +132,9 @@ func fetchRelease(client *http.Client, api string) releaseResult {
 	if err := json.NewDecoder(io.LimitReader(resp.Body, 1<<20)).Decode(&rel); err != nil {
 		return releaseResult{failed: true}
 	}
+	if _, ok := parseVer(rel.TagName); !ok {
+		return releaseResult{failed: true}
+	}
 	if !Newer(rel.TagName, Version) {
 		return releaseResult{upToDate: true}
 	}
@@ -376,7 +379,7 @@ func Newer(latest, current string) bool {
 	if !okA || !okB {
 		return false
 	}
-	for i := 0; i < 3; i++ {
+	for i := 0; i < len(a); i++ {
 		if a[i] != b[i] {
 			return a[i] > b[i]
 		}
@@ -384,17 +387,17 @@ func Newer(latest, current string) bool {
 	return false
 }
 
-func parseVer(s string) ([3]int, bool) {
-	var out [3]int
+func parseVer(s string) ([4]int, bool) {
+	var out [4]int
 	s = strings.TrimSpace(strings.TrimPrefix(s, "v"))
 	parts := strings.Split(s, ".")
-	if len(parts) < 2 || len(parts) > 3 {
+	if len(parts) < 2 || len(parts) > 4 {
 		return out, false
 	}
 	for i, p := range parts {
 		n, err := strconv.Atoi(p)
 		if err != nil || n < 0 {
-			return [3]int{}, false
+			return [4]int{}, false
 		}
 		out[i] = n
 	}

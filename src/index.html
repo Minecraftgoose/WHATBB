@@ -193,7 +193,7 @@ body{
 
 .mask{position:fixed;inset:0;background:#000c;opacity:0;pointer-events:none;transition:opacity .18s;z-index:19}
 .mask.open{opacity:1;pointer-events:auto}
-.modal{position:fixed;z-index:20;left:50%;top:50%;transform:translate(-50%,-48%) scale(.97);
+.modal{position:fixed;z-index:22;left:50%;top:50%;transform:translate(-50%,-48%) scale(.97);
   width:min(440px,94vw);max-height:86vh;overflow:auto;opacity:0;pointer-events:none;
   background:linear-gradient(178deg,#A7BE7A,#9db471);color:#172413;
   border:6px solid #0E1013;border-radius:10px;
@@ -225,6 +225,15 @@ textarea.minput{resize:vertical;min-height:66px;line-height:1.6}
 .chip{background:#ffffff30;border:1px solid currentColor;border-radius:3px;font:inherit;
   font-size:10px;padding:4px 7px;cursor:pointer;color:inherit}
 .modal.dark .chip{background:#1a1f24;border-color:#414a54;color:#cbd3db}
+.setchips{display:flex;flex-wrap:wrap;gap:4px;margin:2px 10px 9px}
+.setchips .chip{font-size:9.5px;padding:5px 8px}
+.setchips .chip.act{border-color:var(--orange-mid);color:var(--orange-top);font-weight:700}
+.setchips .chip.wx{color:#8ec7e8}
+.setchips .chip.wx.act{border-color:#8ec7e8}
+.setitem.slot{display:flex;align-items:center;gap:6px;padding:9px 10px}
+.setitem.slot .sb{display:block;font-size:9px;margin-top:3px}
+.setitem.slot .val{font-size:9px;color:var(--orange-top)}
+body.hide-ptt .ptt-wrap{display:none}
 .pmsg{border:1px solid currentColor;border-radius:3px;padding:7px 8px;margin-bottom:6px;font-size:11px;line-height:1.6}
 .pmsg .h{font-size:9px;opacity:.72;display:flex;justify-content:space-between;margin-bottom:4px}
 .pmsg .b{word-break:break-all;white-space:pre-wrap}
@@ -311,24 +320,25 @@ textarea.minput{resize:vertical;min-height:66px;line-height:1.6}
 .tv-vol .mbtn{padding:4px 7px;font-size:9px;flex:0 0 auto}
 .tv-vol .mbtn.act{background:#2f4a34;border-color:#4c8b60;color:#dff0e2}
 .tv-hdr .x.fs{border-color:#ff703d;color:#ffcbb5}
-#tvPanel:fullscreen,#tvPanel:-webkit-full-screen{width:100vw;height:100vh;box-sizing:border-box;
+.rig[data-tv="on"] #tvPanel.tv-webfull{position:fixed;inset:0;z-index:60;
+  width:100vw;height:100vh;box-sizing:border-box;order:0;flex:none;min-height:0;
   padding:0;display:flex;flex-direction:column;background:#000}
-#tvPanel:fullscreen .tv-console,#tvPanel:-webkit-full-screen .tv-console{position:relative;
+.rig[data-tv="on"] #tvPanel.tv-webfull .tv-console{position:relative;
   flex:1 1 auto;min-height:0;flex-direction:column;gap:0;padding:0;border:0;border-radius:0;
   background:#000;box-shadow:none}
-#tvPanel:fullscreen .tv-screen,#tvPanel:-webkit-full-screen .tv-screen{position:absolute;inset:0;
+.rig[data-tv="on"] #tvPanel.tv-webfull .tv-screen{position:absolute;inset:0;
   z-index:1;flex:none;width:100%;height:100%;max-height:none;aspect-ratio:auto;
   border:0;border-radius:0;box-shadow:none}
-#tvPanel:fullscreen .tv-screen video,#tvPanel:-webkit-full-screen .tv-screen video{object-fit:contain}
-#tvPanel:fullscreen .tv-hdr,#tvPanel:-webkit-full-screen .tv-hdr{position:sticky;top:0;z-index:2;
+.rig[data-tv="on"] #tvPanel.tv-webfull .tv-screen video{object-fit:contain}
+.rig[data-tv="on"] #tvPanel.tv-webfull .tv-hdr{position:sticky;top:0;z-index:2;
   background:rgba(18,22,27,.94)}
-#tvPanel:fullscreen .tv-side,#tvPanel:-webkit-full-screen .tv-side{position:absolute;z-index:3;
+.rig[data-tv="on"] #tvPanel.tv-webfull .tv-side{position:absolute;z-index:3;
   left:50%;bottom:10px;transform:translateX(-50%);width:min(720px,94vw);max-height:34px;
   flex:none;box-sizing:border-box;padding:6px 8px;overflow:hidden;
   background:rgba(18,22,27,.9);border:1px solid #39414a;border-radius:10px;
   transition:max-height .18s ease,background .18s ease}
-#tvPanel:fullscreen .tv-side:hover,#tvPanel:fullscreen .tv-side:focus-within,
-#tvPanel:-webkit-full-screen .tv-side:hover,#tvPanel:-webkit-full-screen .tv-side:focus-within{
+.rig[data-tv="on"] #tvPanel.tv-webfull .tv-side:hover,
+.rig[data-tv="on"] #tvPanel.tv-webfull .tv-side:focus-within{
   max-height:min(46vh,320px);overflow:auto;background:rgba(18,22,27,.96)}
 .tv-list{height:auto;flex:1;min-height:76px;overflow:auto;border:1px solid #3d454e;border-radius:4px}
 .tv-item{display:flex;align-items:center;gap:6px;padding:5px 7px;font-size:10px;cursor:pointer;
@@ -489,10 +499,6 @@ textarea.minput{resize:vertical;min-height:66px;line-height:1.6}
 .setstat{font-size:9.5px;color:#8f99a3;line-height:1.7;margin:8px 2px}
 .setlog{background:#080a0c;border:1px solid #2c343c;border-radius:5px;padding:7px;height:120px;
   overflow:auto;font-size:10px;line-height:1.7;color:#9ca6af;user-select:text;margin-top:6px}
-@media(max-width:390px){.drawer{width:94vw}.setrow .fld2{max-width:110px}}
-@media(max-width:390px){:root{--kg:10px}
-  .lcd-main{font-size:22px}.ptt{height:56px}.plate .brand{font-size:13px}}
-
 @media (min-width:820px){
   body{align-items:center;padding:16px;min-height:100vh}
   .rig{max-width:1080px;width:100%;height:min(660px,calc(100vh - 32px));padding:16px 20px 18px;
@@ -562,18 +568,6 @@ textarea.minput{resize:vertical;min-height:66px;line-height:1.6}
   .plist{height:150px}.log{height:100px}.rd-list{height:120px}
 }
 
-@media (max-width:819px) and (max-height:760px){
-  body{padding:12px}
-  .deck{padding-bottom:6px}
-  .bezel{padding:6px}
-  .lcd{min-height:0;padding:6px 9px}
-  .lcd-status{font-size:10px}.lcd-main{font-size:22px;margin-top:2px}
-  .lcd-hr{margin:3px 0}.lcd-mode{margin-top:4px}.vu{margin-top:4px}.lcd-foot{margin-top:4px}
-  .midbar{margin:7px 4px 6px}
-  .toolbar{margin-bottom:6px}
-  .ptt-wrap{margin-top:4px}
-  .foot{margin-top:5px}
-}
 @media (min-width:820px){
   .rig[data-tv="on"],.rig[data-cam="on"]{display:flex;flex-direction:column;align-items:stretch}
   .rig[data-tv="on"] > .deck,.rig[data-cam="on"] > .deck{flex:0 0 auto}
@@ -600,6 +594,20 @@ textarea.minput{resize:vertical;min-height:66px;line-height:1.6}
   .cam-body>.cam-ctrl{gap:5px}
   .cam-body>.cam-ctrl .mbtn,.cam-body>.cam-ctrl .cam-tags button{padding:4px 7px}
 }
+
+#rotateTip{display:none;position:fixed;inset:0;z-index:99;flex-direction:column;align-items:center;
+  justify-content:center;gap:16px;text-align:center;padding:24px;
+  background:radial-gradient(600px 480px at 50% 40%,#2b3138,#0b0d10 78%);
+  color:#e9edf1}
+#rotateTip .ric{width:78px;height:78px;border:2px solid #6b7683;border-radius:14px;position:relative;
+  box-shadow:inset 0 0 0 6px #1a1f24;transform:rotate(-90deg);animation:rotcue 2.4s ease-in-out infinite}
+#rotateTip .ric:after{content:"";position:absolute;left:50%;top:50%;width:26px;height:26px;
+  margin:-13px 0 0 -13px;border:2px dashed var(--orange-top);border-radius:50%}
+@keyframes rotcue{0%,38%{transform:rotate(-90deg)}62%,100%{transform:rotate(0)}}
+#rotateTip .rt1{font-size:19px;font-weight:800;letter-spacing:3px}
+#rotateTip .rt2{font-size:11px;line-height:1.9;color:#98a2ae;max-width:340px}
+#rotateTip .rt3{font-size:10px;letter-spacing:1px;color:var(--orange-top)}
+@media (orientation:portrait){#rotateTip{display:flex}}
 
 :root{
   --body-bg1:#2b3138; --body-bg2:#0b0d10; --rig-border:#454c55;
@@ -739,6 +747,12 @@ body.no-effects .lcd-main .cursor{animation:none;opacity:.55}
 </style>
 </head>
 <body>
+<div id="rotateTip">
+  <div class="ric"></div>
+  <div class="rt1">请横屏使用</div>
+  <div class="rt2">请将设备或浏览器窗口横过来，WHAT BB 电台需要横向空间才能完整显示机身、键盘与功能栏。</div>
+  <div class="rt3">横过来后自动继续</div>
+</div>
 <div class="rig">
   <div class="grip l"></div><div class="grip r"></div>
   <div class="screw tl"></div><div class="screw tr"></div><div class="screw bl"></div><div class="screw br"></div>
@@ -802,6 +816,7 @@ body.no-effects .lcd-main .cursor{animation:none;opacity:.55}
     <button class="fn" id="fnRadio">电台</button>
     <button class="fn" id="fnTV">电视</button>
     <button class="fn" id="fnCamera">相机柜</button>
+    <button class="fn" id="fnFun">复古娱乐</button>
   </div>
 
   <div id="deckArea">
@@ -928,7 +943,9 @@ const setDefaults={effects:true,sfx:true,pttEndTone:'CLASSIC',voiceFilter:false,
   keySound:true,voiceBroadcast:false,
   pagerSound:true,pagerVibrate:false,browserNotify:true,
   ttsVoice:'zh-CN-XiaoxiaoNeural',
-  statusTag:'',gender:'HIDDEN',showRegion:false,
+  statusTag:'',gender:'HIDDEN',showRegion:false,myRegion:'',
+  showFunBtn:true,funSlot:'RETRO_CAMERA',
+  hwKeys:false,hidePtt:false,pttKeyMode:'HOLD',keyMap:{},adminUnlocked:false,
   tvVolume:80,tvMuted:false};
 let cfg=Object.assign({},defaults,jload(P.cfg,{}));
 cfg.settings=Object.assign({},setDefaults,cfg.settings||{});
@@ -1202,7 +1219,7 @@ function send(o){if(ws&&ws.readyState===1){ws.send(JSON.stringify(o));return tru
 function registerMsg(){
   const o={type:'register',id:cfg.id,token:cfg.token,supports_ch5:true,is_fresh_install:false,
            mode:cfg.mode,status_tag:S().statusTag||'',gender:S().gender||'HIDDEN',
-           show_region:!!S().showRegion,last_broadcast_seq:0};
+           show_region:!!S().showRegion,last_broadcast_seq:lastBroadcastSeq};
   if(cfg.accessKey)o.access_key=cfg.accessKey;
   return o;
 }
@@ -1234,6 +1251,9 @@ function connect(){
   };
   ws.onerror=()=>logx('中继不可用 · 请检查网络或稍后重试','w');
   ws.onclose=()=>{connected=false;state='IDLE';stopCapture();logx('中继已断开（重连中）','w');updateUI();
+    adminAuthPending=false;adminReassignPending=false;broadcastPending=false;
+    if(S().adminUnlocked){setPref('adminUnlocked',false);
+      logx('管理员验证失效，请重新验证','w');refreshSetValues();}
     if(!manualClose)scheduleReconnect();};
 }
 function disconnect(){manualClose=true;clearTimeout(reconnectTimer);stopCapture();
@@ -1253,7 +1273,7 @@ function handleJson(o){
 
       if(o.id&&!cfg.id){cfg.id=String(o.id);$('cfgId').value=cfg.id;saveCfg();}
       else if(o.id&&String(o.id)!==cfg.id){logx('服务端回包呼号 '+o.id+' 与本机 '+cfg.id+' 不同，沿用本机号','w');}
-      if(o.my_region)myRegion=o.my_region;
+      if(o.my_region){myRegion=o.my_region;S().myRegion=o.my_region;saveCfg();}
       if(joinedChannel)send({type:'channel_join',channel:joinedChannel});
       logx('在线待机 · 输入6位号或切频道对讲','g');sfxTone('online');
       updateUI();break;
@@ -1294,6 +1314,9 @@ function handleJson(o){
       const mid=o.msg_id||'',pend=pendingOutgoingPagers[mid]||{};
       delete pendingOutgoingPagers[mid];
       const target=pend.target||o.to||o.channel||'',isCh=!!(pend.isChannel||o.channel);
+      if(o.admin_direct_announce||(mid&&mid===directAnnounceMsgId)){
+        adminDirectOn=true;directAnnounceMsgId='';refreshSetValues();
+        logx('管理员直读上麦：已开启（小夏原话直读）','g');}
       const msg={id:mid||uuid(),peerId:target,text:pend.text||'',timestamp:o.ts||Date.now(),
         isIncoming:false,isRead:true,channelId:isCh?target:'',isBroadcast:false,senderRegion:''};
       if(msg.text){pagerMessages.unshift(msg);jsave(P.pager,pagerMessages);}
@@ -1385,6 +1408,78 @@ function handleJson(o){
     case 'channel_join_rejected':logx('加入申请被拒绝','e');break;
     case 'talk_state_sync':case 'talk_state_result':
       if(o.state==='idle'&&state==='RX'){flushPlay();state='IDLE';updateUI();}break;
+    case 'admin_auth_result':{
+      adminAuthPending=false;
+      if(o.admin_ids)adminIds=Array.isArray(o.admin_ids)?o.admin_ids:Object.keys(o.admin_ids);
+      if(o.admins)adminIds=Array.isArray(o.admins)?o.admins:adminIds;
+      if(o.max_admins!=null)adminMax=o.max_admins;
+      if(o.ch4_admin_scopes)adminScopes=Array.isArray(o.ch4_admin_scopes)?o.ch4_admin_scopes:Object.keys(o.ch4_admin_scopes);
+      if(o.extra_direct_announce!=null)adminDirectOn=!!o.extra_direct_announce;
+      const ok=!!(o.ok||o.success||o.is_admin||o.admin);
+      if(ok){
+        setPref('adminUnlocked',true);
+        adminFeedback('管理员模式已开启');
+        closeModal();logx('管理员模式已开启','g');sfxTone('online');
+        const n=$('updateNote');if(n)n.textContent='管理员模式已开启 · 点击「发文字」将开放全员 BB 广播发射口。';
+      }else{
+        adminFeedback('管理员密码错误');
+        logx('管理员密码错误'+(o.reason?' ('+o.reason+')':'')+' · 管理员密码验证失败，请重新在设置中解锁','e');
+        sfxTone('error');
+      }
+      refreshSetValues();break;}
+    case 'admin_reassign_result':{
+      adminReassignPending=false;
+      const ok=!!(o.ok||o.success||o.status==='success');
+      const from=o.from_id||'',to=o.to_id||'';
+      if(ok){
+        adminFeedback('改号成功'+(from&&to?' · '+from+' → '+to:''));
+        logx('改号成功'+(from&&to?' · '+from+' → '+to:''),'g');sfxTone('sent');
+        if(to&&from&&String(cfg.id)===String(from)){cfg.id=String(to);saveCfg();updateUI();}
+      }else{
+        adminFeedback('改号失败'+(o.reason?' ('+o.reason+')':''));
+        logx('改号失败'+(o.reason?' ('+o.reason+')':''),'e');sfxTone('error');
+      }
+      break;}
+    case 'admin_broadcast_sent':{
+      broadcastPending=false;
+      const seq=o.broadcast_seq||o.seq;
+      if(seq!=null)lastBroadcastSeq=seq;
+      adminFeedback('全员广播 #'+(seq==null?'':seq)+' 已发送');
+      const un=$('updateNote');if(un)un.textContent='全员广播 #'+(seq==null?'':seq)+' 已发送';
+      logx('全员广播 #'+(seq==null?'':seq)+' 发射全员 BB 广播 成功','g');sfxTone('sent');
+      break;}
+    case 'admin_broadcast_rejected':{
+      broadcastPending=false;
+      const r=o.reason||'';
+      adminFeedback('广播发送失败 ('+r+')');
+      const un=$('updateNote');if(un)un.textContent='广播发送失败 ('+r+')';
+      logx('广播发送失败 ('+r+')','e');sfxTone('error');
+      break;}
+    case 'admin_rate_limited':
+      adminAuthPending=false;broadcastPending=false;
+      adminFeedback('管理员验证过于频繁，请稍后再试');
+      logx('管理员验证过于频繁，请稍后再试','w');break;
+    case 'admin_unauthorized':
+      adminLock('管理员验证失效，请重新验证');break;
+    case 'admin_password':
+      if(o.password){S().adminPass=String(o.password);saveCfg();}
+      logx('管理员口令已更新','g');break;
+    case 'admin_direct_announce':case 'system_broadcast':{
+      const from=o.from||'ADMIN',text=o.text||o.content||'';
+      if(o.extra_direct_announce!=null||o.direct_announce!=null)adminDirectOn=!!(o.extra_direct_announce||o.direct_announce);
+      if(o.direct_announce===true||o.direct_announce==='on')adminDirectOn=true;
+      if(o.direct_announce===false||o.direct_announce==='off')adminDirectOn=false;
+      refreshSetValues();
+      const seq=o.broadcast_seq||o.seq||0;
+      if(seq&&seq<=lastBroadcastSeq)break;
+      if(seq)lastBroadcastSeq=seq;
+      if(!text.length)break;
+      const msg={id:o.msg_id||uuid(),peerId:'系统广播',text,timestamp:o.ts||Date.now(),
+        isIncoming:true,isRead:false,channelId:'',isBroadcast:true,senderRegion:''};
+      pagerMessages.unshift(msg);jsave(P.pager,pagerMessages);
+      recordHistory('系统广播',false);
+      logx('✉ 系统广播 · '+text.slice(0,40),'g');
+      pagerAlert('ADMIN',text,true);updateUI();if(deckView==='bank')renderBank();break;}
     default:break;
   }
 }
@@ -1476,6 +1571,9 @@ ptt.addEventListener('pointerup',e=>{e.preventDefault();stopPtt();});
 ptt.addEventListener('pointercancel',stopPtt);
 ptt.addEventListener('lostpointercapture',stopPtt);
 document.addEventListener('keydown',e=>{
+  if(keyCapture(e))return;
+  if(hwKeyAction(e,true))return;
+  if(hwKeyOther(e))return;
   if(tvOpen&&(/^Digit[0-9]$/.test(e.code)||/^Numpad[0-9]$/.test(e.code)||e.code==='Backspace'))return;
   if(e.code==='Space'&&!e.repeat){const tag=(e.target.tagName||'').toLowerCase();
     if(['input','textarea','select'].includes(tag))return;
@@ -1492,7 +1590,9 @@ document.addEventListener('keydown',e=>{
     else if(tvOpen)closeTV();
     else if(camOpen)closeCamera();}
 });
-document.addEventListener('keyup',e=>{if(e.code==='Space'){e.preventDefault();stopPtt();$('ptt').classList.remove('down');}});
+document.addEventListener('keyup',e=>{
+  if(hwKeyAction(e,false))return;
+  if(e.code==='Space'){e.preventDefault();stopPtt();$('ptt').classList.remove('down');}});
 window.addEventListener('blur',()=>{if(state==='TX')stopPtt();});
 
 function digit(d){
@@ -1568,7 +1668,7 @@ function renderBank(){
     footText='对讲呼叫或收发 BB 消息后会自动记录在此';
   } else if(bankTab==='plaza'){
     $('bankTitle').textContent='寻呼台';
-    html=plazaUsers.length?plazaUsers.map(u=>tile({id:u.id||'',name:u.name||contactName(u.id)||u.status_tag||'',
+    html=plazaUsers.length?plazaUsers.map(u=>tile({id:u.id||'',name:u.name||contactName(u.id)||'',
       status:u.status||peerStatuses[u.id],statusText:statusText(u.status||peerStatuses[u.id]),
       actLabel:'存号/编辑',kind:'plaza'})).join('')
       :'<div class="bank-empty">寻呼广场暂无其他在线台友</div>';
@@ -1615,8 +1715,10 @@ $('fnPlaza').onclick=()=>{if(deckView==='bank'&&isPlazaTab())showDeck('keypad');
   else{showDeck('bank','plaza');send({type:'query_plaza'});}};
 
 function openModal(html,dark){const m=$('modal');m.className='modal'+(dark?' dark':'')+' open';m.innerHTML=html;
+  keyDetectOpen=false;keyWaiting=false;keyPending=null;
   $('mask').classList.add('open');}
 function closeModal(){$('modal').classList.remove('open');$('mask').classList.remove('open');
+  keyDetectOpen=false;keyWaiting=false;keyPending=null;
   if(radioOpen){radioOpen=false;stopRadio();}}
 $('mask').onclick=()=>{closeModal();closeDrawer();};
 
@@ -1735,20 +1837,17 @@ function renderTVVol(){const r=$('tvVol'),val=$('tvVolVal'),m=$('tvMute'),n=tvVo
   if(r)r.value=n;if(val)val.textContent=n+'%'+(muted?' · 静音':'');
   if(m){m.textContent=muted?'🔇 取消静音':'🔊 静音';m.classList.toggle('act',muted);}
   tvApplyVolume();}
-function tvFullEl(){return document.fullscreenElement||document.webkitFullscreenElement||null;}
-function tvExitFull(){const f=document.exitFullscreen||document.webkitExitFullscreen;
-  if(f)try{Promise.resolve(f.call(document)).catch(()=>{});}catch(e){}}
+function tvFullEl(){return $('tvPanel').classList.contains('tv-webfull');}
+function tvExitFull(){const el=$('tvPanel');
+  if(!el.classList.contains('tv-webfull'))return;
+  el.classList.remove('tv-webfull');document.documentElement.classList.remove('tv-webfull');
+  renderTVFull();logx('已退出网页全屏','g');}
 function tvToggleFull(){const el=$('tvPanel');
   if(tvFullEl()){tvExitFull();return;}
-  const f=el.requestFullscreen||el.webkitRequestFullscreen;
-  if(!f){logx('当前浏览器不支持网页全屏','w');return;}
-  try{Promise.resolve(f.call(el)).then(()=>{try{if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();}catch(e){}
-    logx('视频画面已铺满网页 · Esc 或点「退出全屏」返回','g');})
-    .catch(()=>logx('网页全屏被浏览器拒绝','w'));}
-  catch(e){logx('网页全屏被浏览器拒绝','w');}}
+  el.classList.add('tv-webfull');document.documentElement.classList.add('tv-webfull');
+  try{if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();}catch(e){}
+  renderTVFull();logx('视频画面已铺满网页 · Esc 或点「退出全屏」返回','g');}
 function renderTVFull(){const b=$('tvFullBtn');if(b)b.textContent=tvFullEl()?'退出全屏':'网页全屏';}
-document.addEventListener('fullscreenchange',renderTVFull);
-document.addEventListener('webkitfullscreenchange',renderTVFull);
 async function loadTV(){try{const r=await fetch('/api/tv');tvList=await r.json();}catch(e){tvList=[];}
   if(!Array.isArray(tvList))tvList=[];}
 function tvAll(){return tvList.concat(tvCustom);}
@@ -2677,9 +2776,20 @@ function renderInbox(){
 $('fnInbox').onclick=openInbox;
 
 const QUICK=['各位台友大家好，','欢迎收听 WHAT BB 官方电台，','温馨提示：','感谢大家收听！','在吗？','回电！','收到','马上到'];
-let composeTab='single';
+let composeTab='single',broadcastTtl=7,directAnnounceMsgId='';
+const TTL_OPTS=[['1','1 天'],['3','3 天'],['7','7 天'],['0','永久']];
+function composeTitle(t){
+  return t==='announce'?'511314 官方电台 · 管理员直读上麦':t==='broadcast'?'管理员全员广播'
+    :t==='channel'?'频道群发 BB 传呼':'发送 BB 机文字传呼';}
+function composeSendLabel(t,target){
+  if(t==='announce')return '上麦播报';
+  if(t==='broadcast')return '全员发射';
+  if(t==='channel')return '群发传呼';
+  return target&&peerStatuses[target]==='offline'?'委托 007 转达':'发射传呼';}
 function openCompose(prefill,isCh){
-  composeTab=isCh?'channel':'single';
+  composeTab=typeof isCh==='string'?isCh:(isCh?'channel':'single');
+  if((composeTab==='broadcast'||composeTab==='announce')&&!S().adminUnlocked)composeTab='single';
+  const t=composeTab,adm=S().adminUnlocked,noTarget=(t==='broadcast'||t==='announce');
   const ti=targetInfo();
   const start=prefill||ti.value||cfg.target||'';
   const st=peerStatuses[start];
@@ -2690,61 +2800,97 @@ function openCompose(prefill,isCh){
     :st==='online'?'对方在线 · 发送后立即嘀嘀响'
     :'正在查询对方在线状态...';
   const online=plazaUsers.filter(u=>u.id&&u.status!=='offline');
-  openModal('<h2>'+(composeTab==='channel'?'频道群发 BB 传呼':'发送 BB 机文字传呼')+' <button class="x" id="pcClose">取消</button></h2>'+
+  const head='<h2>'+composeTitle(t)+' <button class="x" id="pcClose">取消</button></h2>'+
     '<div class="sub">RETRO NUMERIC & TEXT PAGER</div>'+
-    '<div class="mrow"><button class="mbtn'+(composeTab==='single'?' act':'')+'" id="pcSingle">单人</button>'+
-      '<button class="mbtn'+(composeTab==='channel'?' act':'')+'" id="pcChannel">频道</button></div>'+
-    '<label class="mlabel" id="pcLabel">'+(composeTab==='channel'?'4 位或 5 位频道号 (同频道成员均可收到)':'对方 6 位号码')+'</label>'+
+    '<div class="mrow"><button class="mbtn'+(t==='single'?' act':'')+'" id="pcSingle">单人</button>'+
+      '<button class="mbtn'+(t==='channel'?' act':'')+'" id="pcChannel">频道</button>'+
+      (adm?'<button class="mbtn'+(t==='broadcast'?' act':'')+'" id="pcBroadcast">全员</button>'+
+        '<button class="mbtn'+(t==='announce'?' act':'')+'" id="pcAnnounce">上麦</button>':'')+'</div>'+
+    (adm&&!noTarget?'<div class="mstate">验证通过后，点击「发文字」将开放全员 BB 广播发射口。</div>':'');
+  const adminBlock=adm?'<div class="setrow"><div class="tx">电台直读上麦（511314）'+
+    '<span class="sb" id="pcDirect">'+(adminDirectOn?'管理员直读上麦：已开启（小夏原话直读）':'管理员直读上麦：关闭（正常点歌/互动）')+'</span></div>'+
+    '<button class="bk" id="pcDirectOpen">直读开</button></div>'+
+    '<div class="mstate" id="pcDirectTip">点此开启</div>':'';
+  const ttlBlock=t==='broadcast'?'<div class="mlabel">离线用户上线补发有效期</div>'+
+    '<div class="mrow" id="pcTtl">'+TTL_OPTS.map(o=>'<button class="mbtn'+(String(broadcastTtl)===o[0]?' act':'')+'" data-ttl="'+o[0]+'">'+o[1]+'</button>').join('')+'</div>':'';
+  const targetBlock='<label class="mlabel" id="pcLabel"'+(noTarget?' style="display:none"':'')+'>'+
+      (t==='channel'?'4 位或 5 位频道号 (同频道成员均可收到)':'对方 6 位号码')+'</label>'+
     '<input class="minput" id="pcTarget" inputmode="numeric" maxlength="6" value="'+esc(start)+'" placeholder="'+
-      (composeTab==='channel'?'输入 4 位公频或 5 位专频号':'输入 6 位数字号码')+'">'+
-    '<div class="mstate" id="pcState">'+stateLine+'</div>'+
-    '<div class="sub">在线台友快选（点击自动填号）</div>'+
+      (t==='channel'?'输入 4 位公频或 5 位专频号':'输入 6 位数字号码')+'"'+
+      (noTarget?' style="display:none"':'')+'>'+
+    '<div class="mstate" id="pcState"'+(noTarget?' style="display:none"':'')+'>'+stateLine+'</div>';
+  const chips=!noTarget?'<div class="sub">在线台友快选（点击自动填号）</div>'+
     '<div class="chips" id="pcChips">'+(online.length?online.slice(0,8).map(u=>
       '<button class="chip" data-id="'+esc(u.id)+'">['+esc(contactName(u.id)||u.status_tag||'')+'] '+esc(u.id)+'</button>').join('')
-      :'<span class="mstate">当前频道暂无在线成员，发出可能无人收到</span>')+'</div>'+
-    '<label class="mlabel" id="pcTextLabel">传呼文字内容 (0/200)</label>'+
-    '<textarea class="minput" id="pcText" maxlength="200" placeholder="'+esc(composeTab==='channel'?'在线设备立即嘀嘀响，离线设备上线后自动补发':'对方屏幕将直接提示「您有一条消息待查看」')+'"></textarea>'+
-    '<div class="sub">'+esc(composeTab==='channel'?'在线设备立即嘀嘀响，离线设备上线后自动补发':'对方屏幕将直接提示「您有一条消息待查看」')+'</div>'+
+      :'<span class="mstate">当前频道暂无在线成员，发出可能无人收到</span>')+'</div>':'';
+  const textLabel=t==='announce'?'上麦原话播报 (':t==='broadcast'?'全员广播内容 (':'传呼文字内容 (';
+  const placeholder=t==='channel'?'在线设备立即嘀嘀响，离线设备上线后自动补发'
+    :t==='broadcast'?'在线设备立即嘀嘀响，离线设备上线后自动补发'
+    :t==='announce'?'输入想让主播小夏在官方电台原话播报的内容':'对方屏幕将直接提示「您有一条消息待查看」';
+  const sub=t==='announce'?'发送后主播小夏将立即压低伴奏，原话逐字播报你输入的文字（不经 AI 改写、不触发点歌、无冷却限制）'
+    :t==='channel'||t==='broadcast'?'在线设备立即嘀嘀响，离线设备上线后自动补发':'对方屏幕将直接提示「您有一条消息待查看」';
+  openModal(head+adminBlock+ttlBlock+targetBlock+chips+
+    '<label class="mlabel" id="pcTextLabel">'+textLabel+'0/200)</label>'+
+    '<textarea class="minput" id="pcText" maxlength="200" placeholder="'+esc(placeholder)+'"></textarea>'+
+    '<div class="sub">'+esc(sub)+'</div>'+
     '<div class="sub">快捷短语</div><div class="chips" id="pcQuick">'+
       QUICK.map(q=>'<button class="chip" data-q="'+esc(q)+'">'+esc(q)+'</button>').join('')+'</div>'+
-    '<div class="mfoot"><button class="mbtn act" id="pcSend">'+(composeTab==='channel'?'群发传呼':'发射传呼')+'</button>'+
+    '<div class="mfoot"><button class="mbtn act" id="pcSend">'+composeSendLabel(t,start)+'</button>'+
       '<button class="mbtn" id="pcCancel">取消</button></div>',true);
   const doState=()=>{
     const v=$('pcTarget').value.replace(/\D/g,'');
     const s=peerStatuses[v];
     $('pcState').textContent=!v?'正在查询对方在线状态...'
-      :composeTab==='channel'?(channelCounts[v]!=null?'频道当前有 '+channelCounts[v]+' 人在线':'当前频道暂无在线成员，发出可能无人收到')
+      :t==='channel'?(channelCounts[v]!=null?'频道当前有 '+channelCounts[v]+' 人在线':'当前频道暂无在线成员，发出可能无人收到')
       :s==='offline'?'对方当前离线 · 将委托 007 寻呼员离线转达'
       :s==='busy'?'对方通话中 · 可正常接收文字'
       :s==='muted'?'对方静音 · 消息静默送达'
       :s==='online'?'对方在线 · 发送后立即嘀嘀响':'正在查询对方在线状态...';
+    if(t==='single')$('pcSend').textContent=composeSendLabel(t,v);
   };
-  const switchTab=t=>{composeTab=t;const v=$('pcTarget').value;
-    closeModal();openCompose(v,t==='channel');
-  };
-  $('pcSingle').onclick=()=>{if(composeTab!=='single')switchTab('single');};
-  $('pcChannel').onclick=()=>{if(composeTab!=='channel')switchTab('channel');};
+  const switchTab=n=>{const v=$('pcTarget').value;closeModal();openCompose(v,n);};
+  $('pcSingle').onclick=()=>{if(t!=='single')switchTab('single');};
+  $('pcChannel').onclick=()=>{if(t!=='channel')switchTab('channel');};
+  const pcb=$('pcBroadcast');if(pcb)pcb.onclick=()=>{if(t!=='broadcast')switchTab('broadcast');};
+  const pca=$('pcAnnounce');if(pca)pca.onclick=()=>{if(t!=='announce')switchTab('announce');};
+  const pdo=$('pcDirectOpen');if(pdo)pdo.onclick=()=>switchTab('announce');
+  const ttlBox=$('pcTtl');
+  if(ttlBox)[...ttlBox.querySelectorAll('[data-ttl]')].forEach(b=>b.onclick=()=>{
+    broadcastTtl=Number(b.dataset.ttl);
+    [...ttlBox.querySelectorAll('.mbtn')].forEach(x=>x.classList.toggle('act',x===b));
+    logx('离线用户上线补发有效期 · '+(TTL_OPTS.find(o=>o[0]===String(broadcastTtl))||['',''])[1],'g');});
   $('pcTarget').oninput=()=>{const v=$('pcTarget').value.replace(/\D/g,'');$('pcTarget').value=v;
     doState();if(v)send({type:'query_status',ids:[v]});};
-  $('pcText').oninput=()=>{$('pcTextLabel').textContent='传呼文字内容 ('+$('pcText').value.length+'/200)';};
-  [...$('pcChips').querySelectorAll('.chip')].forEach(b=>b.onclick=()=>{
+  const lab=()=>$('pcTextLabel').textContent=textLabel+$('pcText').value.length+'/200)';
+  $('pcText').oninput=lab;
+  const pcBox=$('pcChips');
+  if(pcBox)[...pcBox.querySelectorAll('.chip')].forEach(b=>b.onclick=()=>{
     $('pcTarget').value=b.dataset.id;doState();send({type:'query_status',ids:[b.dataset.id]});});
-  [...$('pcQuick').querySelectorAll('.chip')].forEach(b=>b.onclick=()=>{
-    const t=$('pcText');t.value=(t.value+b.dataset.q).slice(0,200);
-    $('pcTextLabel').textContent='传呼文字内容 ('+t.value.length+'/200)';});
+  const pqBox=$('pcQuick');
+  if(pqBox)[...pqBox.querySelectorAll('.chip')].forEach(b=>b.onclick=()=>{
+    const x=$('pcText');x.value=(x.value+b.dataset.q).slice(0,200);lab();});
   $('pcClose').onclick=$('pcCancel').onclick=closeModal;
   $('pcSend').onclick=()=>{
     const target=$('pcTarget').value.replace(/\D/g,''),text=$('pcText').value.trim();
     if(!text){logx('传呼文字内容不能为空','w');return;}
-    const ok=composeTab==='channel'?/^\d{4,5}$/.test(target):/^\d{6}$/.test(target);
-    if(!ok){logx(composeTab==='channel'?'请输入完整的 4 位频道号':'请输入完整的 6 位数字号码','w');return;}
-    if(!connected){logx('当前离线，无法发送 BB 传呼','e');return;}
-    const mid=uuid();pendingOutgoingPagers[mid]={target,text,isChannel:composeTab==='channel'};
-    if(composeTab==='channel')send({type:'channel_pager_send',channel:target,text,msg_id:mid});
+    if(!connected){logx('当前离线，无法发射','e');return;}
+    if(t==='broadcast'){
+      if(sendAdminBroadcast(text,broadcastTtl||undefined))closeModal();
+      return;}
+    if(t==='announce'){
+      const mid=uuid();directAnnounceMsgId=mid;
+      pendingOutgoingPagers[mid]={target:'511314',text,isChannel:false};
+      send({type:'pager_send',to:'511314',text,msg_id:mid,
+        admin_direct_announce:true,admin_password:S().adminPass||''});
+      closeModal();logx('上麦播报 · 511314 官方电台 · 管理员直读上麦','g');return;}
+    const ok=t==='channel'?/^\d{4,5}$/.test(target):/^\d{6}$/.test(target);
+    if(!ok){logx(t==='channel'?'请输入完整的 4 位频道号':'请输入完整的 6 位数字号码','w');return;}
+    const mid=uuid();pendingOutgoingPagers[mid]={target,text,isChannel:t==='channel'};
+    if(t==='channel')send({type:'channel_pager_send',channel:target,text,msg_id:mid});
     else send({type:'pager_send',to:target,text,msg_id:mid});
-    closeModal();logx('发射传呼','g');
+    closeModal();logx(t==='channel'?'群发传呼':'发射传呼','g');
   };
-  if(start)send({type:'query_status',ids:[start]});
+  if(start&&!noTarget)send({type:'query_status',ids:[start]});
 }
 $('fnCompose').onclick=()=>openCompose();
 
@@ -2753,6 +2899,13 @@ const TONE_NAME={CLASSIC:'经典手台',MOTOROLA_MDC:'摩托 TRBO',MOTOROLA_ASTR
 const SKIN_LIST=[['RETRO_GREEN','黑钛·复古绿'],['AMBER_GLOW','黑钛·琥珀黄'],
   ['CERAMIC_BLUE','白质·千禧蓝'],['CERAMIC_PINK','白质·千禧粉']];
 const SKIN_NAME=Object.fromEntries(SKIN_LIST);
+const STATUS_PRESETS=[['呼我',''],['BB我',''],['摸鱼',''],['搬砖',''],['开车',''],
+  ['出差',''],['干饭',''],['勿扰',''],['下雪了','❄ '],['下雨了','☂ '],['天晴了','☀ ']];
+const FUN_SLOTS=[['RETRO_CAMERA','复古胶片相机','四台复古相机与 VHS-89 录像机'],
+  ['RETRO_TV','复古电视机','支持本地直播源']];
+const FUN_NAME=Object.fromEntries(FUN_SLOTS.map(x=>[x[0],x[1]]));
+const KEY_SLOTS=[['PTT','PTT 发射'],['CHANNEL','频道键'],['VOL_UP','音量加'],['VOL_DOWN','音量减']];
+const KEY_NAME=Object.fromEntries(KEY_SLOTS);
 const SET_GROUPS=[
   {g:'使用偏好',items:[
     ['PROFILE','呼号设置','本机 6 位号码'],
@@ -2760,12 +2913,17 @@ const SET_GROUPS=[
     ['SKIN','外观与主题','机身主题皮肤']]},
   {g:'功能',items:[
     ['PAGER','BB 机与消息','新消息提示音 / 新消息振动']]},
+  {g:'WHAT BB 实验室',items:[
+    ['FUN','复古娱乐','切换右侧复古娱乐模块']]},
   {g:'系统',items:[
-    ['NETWORK','后台运行与连接','刷新重连对讲频道'],
+    ['KEYS','实体按键映射','启用实体按键'],
+    ['NETWORK','后台运行与连接','刷新重连对讲频道']]},
+  {g:'',items:[
     ['ABOUT','关于 WHAT BB','当前版本 __WHATBB_VERSION__']]}
 ];
 const SET_TITLES={PROFILE:'呼号设置',SOUND:'对讲与声音',SKIN:'外观与主题',
-  PAGER:'BB 机与消息',NETWORK:'后台运行与连接',ABOUT:'关于 WHAT BB'};
+  PAGER:'BB 机与消息',FUN:'复古娱乐',KEYS:'实体按键映射',
+  NETWORK:'后台运行与连接',ABOUT:'关于 WHAT BB'};
 let setPageNow='HOME',setMore=true,drawerOpen=false,pendingSuggestedId='';
 
 const setRow=(title,sub,ctrl)=>'<div class="setrow'+(ctrl&&ctrl.indexOf('seg3')>=0?' segrow':'')+'"><div class="tx">'+title+
@@ -2779,7 +2937,7 @@ const setPage=(id,inner)=>'<div class="setpage" id="pg_'+id+'" data-page="'+id+'
 
 function buildSetGroups(){
   $('setGroups').innerHTML=SET_GROUPS.map((g,gi)=>
-    '<div data-gi="'+gi+'"><div class="setgroup">'+g.g+'</div><div class="setlist">'+
+    '<div data-gi="'+gi+'">'+(g.g?'<div class="setgroup">'+g.g+'</div>':'')+'<div class="setlist">'+
     g.items.map(it=>'<div class="setitem" data-page="'+it[0]+'"><span class="ic">·</span>'+
       '<span class="tx">'+it[1]+'<span class="sb">'+it[2]+'</span></span>'+
       '<span class="val" data-val="'+it[0]+'"></span><span class="ar">›</span></div>').join('')+
@@ -2794,10 +2952,13 @@ function buildSetPages(){
     '<div class="l2"><span id="headId2">--- ---</span><span id="headStatus2">未设状态</span></div></div>'+
     '<div class="setlist">'+
       setRow('本机 6 位号码','修改号码','<input class="fld2" id="cfgId" inputmode="numeric" maxlength="6">')+
-      setRow('我的状态（台友可见）','未设置','<input class="fld2" id="setStatusTag" maxlength="16" placeholder="未设置">')+
+      '<div class="setrow"><div class="tx">我的状态（台友可见）'+
+        '<span class="sb" id="statusNow">当前：未设置</span></div>'+
+        '<button class="bk" id="btnClearStatus" style="display:none"> · 清除</button></div>'+
+      '<div class="setchips" id="statusChips"></div>'+
       setRow('性别标识','不展示 / ♂ 男 / ♀ 女',
         setSeg('gender',[['HIDDEN','不展示'],['MALE','♂ 男'],['FEMALE','♀ 女']],S().gender))+
-      setRow('展示我的归属地','默认关闭 · 仅在开启后于发言屏、BB消息与频道列表展示',setSw('showRegion',S().showRegion))+
+      setRow('展示我的归属地','<span id="regionSub"></span>',setSw('showRegion',S().showRegion))+
     '</div>'+
     '<p class="setstat">呼号统一由系统随机分配，已关闭自助改号与随机摇号功能。</p>'+
     '<button class="btn" id="btnSave">保存设置</button>'+
@@ -2806,7 +2967,7 @@ function buildSetPages(){
 
   P_.push(setPage('SOUND',
     '<div class="setlist">'+
-      setRow('真实对讲机 & BB机音效','按麦、松麦、BB 寻呼及 3D 电视桌台互动音效',setSw('sfx',S().sfx))+
+      setRow('真实对讲机 & BB机音效','按麦、松麦、BB 寻呼及电视桌台互动音效',setSw('sfx',S().sfx))+
       setRow('发射提示音风格','切换按麦起始音与松麦尾音；摩托模式自带经典许可起始音，松麦将 MDC-1200 蛙叫随语音发给对方（点击试听完整效果）',
         setSeg('pttEndTone',[['CLASSIC','经典手台'],['MOTOROLA_MDC','摩托 TRBO'],['MOTOROLA_ASTRO','摩托 ASTRO']],S().pttEndTone))+
       setRow('手台人声滤波','300Hz–3400Hz 模拟真实对讲机清晰人声',setSw('voiceFilter',S().voiceFilter))+
@@ -2824,7 +2985,16 @@ function buildSetPages(){
         setSeg('lcdTheme',SKIN_LIST,S().lcdTheme))+
       setRow('主题动效','LCD 装饰、天气和满屏粒子，不影响对讲提示',setSw('effects',S().effects))+
     '</div>'+
-    '<p class="setstat">四套皮肤已内置；节日限定 / 特色主题按需下载，不占安装包体积。</p>'));
+    '<div class="setgroup">主题中心 · 获取更多云端皮肤</div>'+
+    '<div class="setlist">'+
+      '<div class="setrow"><div class="tx">已下载 <span id="cloudCount">0</span> 款云端主题，可随时管理或删除'+
+        '<span class="sb">节日限定 / 特色主题按需下载，不占安装包体积</span></div>'+
+        '<button class="bk" id="btnThemeEnter">进入 →</button></div>'+
+      '<div class="setrow"><div class="tx">云端试用 · 个人测试版'+
+        '<span class="sb">仅打开本页时按需读取，平时零后台开销</span></div>'+
+        '<button class="bk" id="btnThemeBeta">进入 →</button></div>'+
+    '</div>'+
+    '<p class="setstat" id="themeNote"></p>'));
 
   P_.push(setPage('PAGER',
     '<div class="setlist">'+
@@ -2855,8 +3025,54 @@ function buildSetPages(){
     '<div class="l2"><span>当前版本 __WHATBB_VERSION__</span><span class="beta">BETA</span></div>'+
     '<div class="l3"><span>WHAT BB 实验室</span><span>UHF·FM·BB</span></div></div>'+
     '<div class="setlist">'+setRow('检查更新','支持应用内一键检测并下载新版',
-      '<button class="bk" id="btnUpdate">检查更新</button>')+'</div>'+
+      '<button class="bk" id="btnUpdate">检查更新</button>')+
+      '<div class="setrow" id="adminRow" style="display:none"><div class="tx">管理员模式已开启'+
+        '<span class="sb" id="adminInfo">管理员改号</span></div>'+
+        '<button class="bk" id="btnAdminChange">管理员改号</button>'+
+        '<button class="bk" id="btnAdminExit">退出管理</button></div>'+
+      '<div class="setrow"><div class="tx">电台直读上麦（511314）'+
+        '<span class="sb" id="adminDirect">管理员直读上麦：关闭（正常点歌/互动）</span></div>'+
+        '<button class="bk" id="btnAdminDirect" style="display:none">直读开</button></div>'+
+      '<p class="setstat" id="adminDirectTip" style="display:none">点此开启</p>'+
+    '</div>'+
+    '<button class="btn" id="btnAdminVerify">管理员模式验证</button>'+
     '<p class="setstat" id="updateNote">点击检查更新，从 GitHub 获取最新版本</p>'));
+
+  P_.push(setPage('FUN',
+    '<div class="setlist">'+
+      setRow('功能栏显示复古娱乐按钮','切换右侧复古娱乐模块',setSw('showFunBtn',S().showFunBtn))+
+      '<div class="setlist" id="funSlots"></div>'+
+      '<div class="setrow"><div class="tx">下方选择默认功能，长按机身快捷键也可以切换。'+
+        '<span class="sb">点按即可打开并设为默认；随时长按功能栏按钮或在「设置 → 复古娱乐」中更换。</span></div></div>'+
+    '</div>'+
+    '<button class="btn" id="btnFunOpen">打开 · <span id="funOpenName"></span></button>'+
+    '<p class="setstat" id="funNote"></p>'));
+
+  P_.push(setPage('KEYS',
+    '<div class="setlist">'+
+      setRow('启用实体按键','仅在前台电台界面响应。设置、输入、锁屏和后台暂停映射。',setSw('hwKeys',S().hwKeys))+
+      setRow('隐藏屏幕 PTT 键','',setSw('hidePtt',S().hidePtt))+
+      setRow('PTT 操作方式','仅影响实体 PTT。单次最多 60 秒，离开电台界面自动结束。',
+        setSeg('pttKeyMode',[['HOLD','按住'],['TOGGLE','切换']],S().pttKeyMode))+
+      setRow('按键反馈音','跟随电台总音效开关',setSw('keySound',S().keySound))+
+      setRow('频道语音播报','切台成功后用 Edge 神经语音读出号码和名称',
+        setSw('voiceBroadcast',S().voiceBroadcast))+
+    '</div>'+
+    '<button class="btn" id="btnTryBroadcast2">试听播报</button>'+
+    '<div class="setgroup">按键检测工具</div>'+
+    '<div class="setstat" id="keyMapList"></div>'+
+    '<button class="btn" id="btnKeyDetect">按键检测工具</button>'+
+    '<button class="btn" id="btnKeyBind">改绑到当前功能</button>'+
+    '<button class="btn" id="btnKeyConfirm">确认绑定</button>'+
+    '<button class="btn" id="btnKeyRedetect">重新识别</button>'+
+    '<button class="btn" id="btnKeyUnbind">解除当前绑定</button>'+
+    '<button class="btn" id="btnKeyReset">重置按键映射</button>'+
+    '<p class="setstat">建议先检测设备的 PTT 键和频道键。若按下后没有反应，系统可能未向应用传递该按键。</p>'+
+    '<p class="setstat">仅支持系统能交给应用的按键。返回、主页和电源键不可绑定。</p>'+
+    '<p class="setstat">先点下方功能，再按设备上的键。音量键绑定后会替代原来的调音操作。</p>'+
+    '<p class="setstat">频道键按「已存台」顺序循环。</p>'+
+    '<p class="setstat">电台界面仅用实体键发射。关闭映射或解除绑定后自动恢复。</p>'+
+    '<p class="setstat">请先启用实体按键并绑定 PTT。</p>'));
   $('setPages').innerHTML=P_.join('');
   logEl=$('log');
 }
@@ -2876,11 +3092,36 @@ function refreshSetValues(){
   if(h2)h2.textContent=cfg.id||'--- ---';if(hs)hs.textContent=S().statusTag||'未设状态';
   const vals={PROFILE:cfg.id,
     SOUND:S().sfx?('已开启 · '+TONE_NAME[S().pttEndTone]):'关闭',SKIN:SKIN_NAME[S().lcdTheme]||'黑钛·复古绿',
-    PAGER:S().pagerSound?'已开启':'关闭',NETWORK:connected?'已连接':'未连接',ABOUT:'__WHATBB_VERSION__'};
+    PAGER:S().pagerSound?'已开启':'关闭',FUN:FUN_NAME[S().funSlot]||'复古胶片相机',
+    KEYS:Object.keys(S().keyMap||{}).length?('已绑定 '+Object.keys(S().keyMap).length+' 个'):'未设置',
+    NETWORK:connected?'已连接':'未连接',ABOUT:'__WHATBB_VERSION__'};
   document.querySelectorAll('[data-val]').forEach(e=>e.textContent=vals[e.dataset.val]||'');
   const pn=$('pagerSfxNote');
   if(pn)pn.textContent=S().sfx?'仅在电台待机时提醒。静音或关机时保持安静。':'对讲与声音中的总音效已关闭';
+  const st=S().statusTag||'';
+  const sn=$('statusNow');if(sn){sn.textContent='当前：'+(st||'未设置');
+    sn.style.color=statusTagColor(st);}
+  const cb=$('btnClearStatus');if(cb)cb.style.display=st?'':'none';
+  const rs=$('regionSub');
+  if(rs){const rg=myRegion||S().myRegion||'';
+    rs.textContent=S().showRegion
+      ?(rg?'已开启 · 发言屏、BB消息与频道列表展示「'+rg+'」（广场不显示）':'识别中...')
+      :(rg?'默认关闭 · 开启后将展示「'+rg+'」':'默认关闭 · 仅在开启后于发言屏、BB消息与频道列表展示');}
+  const cc=$('cloudCount');if(cc)cc.textContent='0';
+  const ar=$('adminRow');if(ar)ar.style.display=S().adminUnlocked?'':'none';
+  const ai=$('adminInfo');
+  if(ai)ai.textContent='管理员改号'+(adminIds.length?' · 管理员 '+adminIds.length+(adminMax?'/'+adminMax:''):'')+
+    (adminScopes.length?' · 你是频道管理员'+(adminScopes.length?' ('+adminScopes.join(',')+')':''):'');
+  const ad=$('adminDirect');
+  if(ad)ad.textContent=adminDirectOn?'管理员直读上麦：已开启（小夏原话直读）'
+    :'管理员直读上麦：关闭（正常点歌/互动）';
+  const abd=$('btnAdminDirect'),adt=$('adminDirectTip');
+  if(abd)abd.style.display=S().adminUnlocked?'':'none';
+  if(adt)adt.style.display=S().adminUnlocked?'':'none';
+  const av=$('btnAdminVerify');if(av)av.style.display=S().adminUnlocked?'none':'';
+  const fo=$('funOpenName');if(fo)fo.textContent=FUN_NAME[S().funSlot]||'';
   $('btnSetMore').textContent=setMore?'收起更多设置':'显示全部设置';
+  renderStatusChips();renderFunSlots();renderKeyMap();applyKeysVisual();
   SET_GROUPS.forEach((g,gi)=>{
     const el=$('setGroups').querySelector('[data-gi="'+gi+'"]');
     if(el)el.style.display=(!setMore&&gi>0)?'none':'';
@@ -2905,6 +3146,216 @@ function applySetVisual(){
   document.body.classList.toggle('no-effects',!S().effects);
   const cap=window.__capNode;
   if(cap&&cap.port)cap.port.postMessage({filter:!!S().voiceFilter});
+}
+function statusTagColor(t){
+  if(!t)return '#79838d';
+  const p=STATUS_PRESETS.find(x=>x[0]===t);
+  if(p&&p[1])return '#8ec7e8';
+  return t==='勿扰'?'#e88b6a':'#d7e7a8';
+}
+function renderStatusChips(){
+  const box=$('statusChips');if(!box)return;
+  box.innerHTML=STATUS_PRESETS.map(x=>'<button class="chip'+(x[1]?' wx':'')+
+    (S().statusTag===x[0]?' act':'')+'" data-st="'+x[0]+'">'+(x[1]||'')+x[0]+'</button>').join('');
+  [...box.querySelectorAll('[data-st]')].forEach(b=>b.onclick=()=>setPref('statusTag',b.dataset.st));
+}
+function renderFunSlots(){
+  const box=$('funSlots');if(!box)return;
+  box.innerHTML=FUN_SLOTS.map(x=>'<div class="setitem slot" data-slot="'+x[0]+'">'+
+    '<span class="ic">·</span><span class="tx">'+x[1]+'<span class="sb">'+x[2]+'</span></span>'+
+    (S().funSlot===x[0]?'<span class="val">默认</span>':'')+'<span class="ar">›</span></div>').join('');
+  [...box.querySelectorAll('[data-slot]')].forEach(el=>el.onclick=()=>{
+    setPref('funSlot',el.dataset.slot);logx('默认复古娱乐 · '+FUN_NAME[el.dataset.slot],'g');});
+}
+function applyKeysVisual(){
+  document.body.classList.toggle('hide-ptt',!!S().hidePtt);
+  const b=$('fnFun');if(b)b.style.display=S().showFunBtn?'':'none';
+}
+let keyBindSlot='PTT',keyPending=null,keyWaiting=false,keyDetectOpen=false,keyLog=[];
+function renderKeyMap(){
+  const el=$('keyMapList');if(!el)return;
+  const km=S().keyMap||{};
+  el.innerHTML=KEY_SLOTS.map(x=>'<div class="setrow" style="padding:6px 10px">'+
+    '<div class="tx">'+x[1]+'</div><button class="bk" data-ks="'+x[0]+'">'+(km[x[0]]||'未设置')+'</button></div>').join('')+
+    '<div class="setstat">当前功能：'+(KEY_NAME[keyBindSlot]||'PTT 发射')+'</div>';
+  [...el.querySelectorAll('[data-ks]')].forEach(b=>b.onclick=()=>{keyBindSlot=b.dataset.ks;renderKeyMap();});
+}
+function keyModal(html,detect,wait){
+  openModal('<h2>WHAT BB 按键检测 <button class="x" id="kdClose">关闭</button></h2>'+html,true);
+  keyDetectOpen=!!detect;keyWaiting=!!wait;keyPending=null;
+  const c=$('kdClose');if(c)c.onclick=()=>{keyDetectOpen=false;keyWaiting=false;closeModal();};
+}
+function openKeyDetect(){
+  keyLog=[];
+  keyModal('<div class="mstate">此页不会发射或切台。按下并松开要测试的实体键。</div>'+
+    '<div class="mstate">请在停车后按住同一个键 3 秒再松开，测试前先清空记录。</div>'+
+    '<div class="mstate">若刚才一直按着，建议选择「重新识别」再试一次。</div>'+
+    '<div class="mstate" id="kdState">等待按键…</div>'+
+    '<div class="mstate" id="kdList">没有记录时，请检查设备是否允许第三方应用接收该按键。</div>'+
+    '<div class="mrow"><button class="mbtn" id="kdCopy">复制检测报告</button>'+
+    '<button class="mbtn" id="kdClear">清空</button></div>',true,false);
+  $('kdCopy').onclick=()=>{
+    const txt='WHAT BB 按键检测\n'+keyLog.join('\n');
+    try{navigator.clipboard.writeText(txt);}catch(e){}
+    logx('已复制设备型号和按键记录','g');};
+  $('kdClear').onclick=()=>{keyLog=[];$('kdList').textContent='没有记录时，请检查设备是否允许第三方应用接收该按键。';
+    $('kdState').textContent='等待按键…';};
+}
+function openKeyBind(){
+  const km=S().keyMap||{},old=km[keyBindSlot];
+  keyModal('<div class="mstate">先点下方功能，再按设备上的键。音量键绑定后会替代原来的调音操作。</div>'+
+    '<div class="mstate">等待按键…</div>'+
+    (old?'<div class="mstate">该键已绑定「'+old+'」。确认后会解除原绑定。</div>':'')+
+    '<div class="mstate" id="kdState">等待按键…</div>'+
+    '<div class="mrow"><button class="mbtn act" id="kdConfirm">确认绑定</button>'+
+    '<button class="mbtn" id="kdRedetect">重新识别</button></div>',false,true);
+  $('kdConfirm').onclick=confirmKeyBind;
+  $('kdRedetect').onclick=openKeyBind;
+}
+function confirmKeyBind(){
+  if(!keyPending){logx('等待按键…','w');return;}
+  S().keyMap=Object.assign({},S().keyMap||{});
+  S().keyMap[keyBindSlot]=keyPending;
+  setPref('keyMap',S().keyMap);
+  logx('该键已绑定「'+keyPending+'」。确认后会解除原绑定。','g');
+  keyWaiting=false;keyPending=null;closeModal();renderKeyMap();refreshSetValues();
+}
+function resetKeyMap(){
+  keyModal('<div class="mstate">清除全部绑定？</div>'+
+    '<div class="mstate">所有实体按键将恢复系统行为，按键映射和播报将关闭。</div>'+
+    '<div class="mrow"><button class="mbtn act" id="kdYes">清除</button>'+
+    '<button class="mbtn" id="kdNo">取消</button></div>',false,false);
+  $('kdYes').onclick=()=>{S().keyMap={};setPref('keyMap',{});
+    setPref('hwKeys',false);setPref('voiceBroadcast',false);
+    closeModal();renderKeyMap();refreshSetValues();logx('重置按键映射完成','g');};
+  $('kdNo').onclick=()=>closeModal();
+}
+function themeCenter(){
+  openModal('<h2>主题中心 · 获取更多云端皮肤 <button class="x" id="tcClose">关闭</button></h2>'+
+    '<div class="mstate">正在连接云端主题商店...</div>'+
+    '<div class="mstate">暂未上架云端主题，敬请期待</div>'+
+    '<div class="mstate">云端试用 · 个人测试版  →</div>'+
+    '<div class="mrow"><button class="mbtn" id="tcAlt"> · 选另一路试接</button>'+
+    '<button class="mbtn" id="tcBeta">进入 →</button></div>',true);
+  $('tcClose').onclick=closeModal;
+  $('tcAlt').onclick=()=>logx('正在连接云端主题商店... · 选另一路试接','w');
+  $('tcBeta').onclick=()=>{closeModal();$('btnSettings').click();showSetPage('SKIN');};
+  const n=$('themeNote');if(n)n.textContent='已连接云端主题商店 · 暂未上架云端主题，敬请期待';
+}
+let adminIds=[],adminScopes=[],adminMax=0,adminAuthPending=false,adminReassignPending=false,broadcastPending=false,lastBroadcastSeq=0,adminDirectOn=false;
+function adminFeedback(txt,kind){
+  const n=$('avState');if(n){n.textContent=txt;n.className='mstate'+(kind?' '+kind:'');}
+  const r=$('arState');if(r){r.textContent=txt;r.className='mstate'+(kind?' '+kind:'');}
+  const b=$('bcState');if(b){b.textContent=txt;b.className='mstate'+(kind?' '+kind:'');}
+}
+function adminVerify(){
+  if(!connected){logx('当前离线，无法验证管理员权限','e');return;}
+  openModal('<h2>管理员模式验证 <button class="x" id="avClose">关闭</button></h2>'+
+    '<div class="mstate">请输入管理员密码</div>'+
+    '<div class="mrow"><input class="fld2" id="avPass" maxlength="32" placeholder="请输入管理员密码" value="'+esc(S().adminPass||'')+'"></div>'+
+    '<div class="mstate" id="avState">待验证</div>'+
+    '<div class="mrow"><button class="mbtn act" id="avOk">验证解锁</button>'+
+    '<button class="mbtn" id="avCancel">取消</button></div>',true);
+  $('avClose').onclick=$('avCancel').onclick=closeModal;
+  const submit=()=>{
+    const v=$('avPass').value.trim();
+    if(!v){adminFeedback('请输入管理员密码');return;}
+    if(adminAuthPending){adminFeedback('正在向服务器校验管理员权限...','w');return;}
+    if(!connected){adminFeedback('当前离线，无法验证管理员权限');logx('当前离线，无法验证管理员权限','e');return;}
+    S().adminPass=v;setPref('adminPass',v);
+    adminAuthPending=true;
+    adminFeedback('正在向服务器校验管理员权限...');
+    logx('正在向服务器校验管理员权限...','w');
+    send({type:'admin_auth',password:v});
+  };
+  $('avOk').onclick=submit;
+  $('avPass').onkeydown=e=>{if(e.code==='Enter'){e.preventDefault();submit();}};
+}
+function openAdminReassign(){
+  if(!S().adminUnlocked){logx('请先在设置页验证管理员身份','w');return;}
+  openModal('<h2>管理员强制改号 <button class="x" id="arClose">关闭</button></h2>'+
+    '<div class="mstate">在线设备立即生效并自动切换；离线设备将自动挂起，下次上线瞬间自动变更（同时自动迁移 5 位专频管理权限）。</div>'+
+    '<label class="mlabel">当前 6 位呼号（要修改的设备）</label>'+
+    '<input class="minput" id="arFrom" inputmode="numeric" maxlength="6" placeholder="例如 392817">'+
+    '<label class="mlabel">目标 6 位新号（要恢复或改成的号）</label>'+
+    '<input class="minput" id="arTo" inputmode="numeric" maxlength="6" placeholder="例如 666888" value="'+esc(String(cfg.id||''))+'">'+
+    '<div class="mrow"><label class="mstate" style="flex:1">强制释放/接管已被占用的目标号'+
+      '<span class="sb">在线 / 离线均支持</span></label>'+
+      '<label class="sw2"><input type="checkbox" id="arForce"><i></i></label></div>'+
+    '<div class="mstate" id="arState">校验并保存</div>'+
+    '<div class="mrow"><button class="mbtn act" id="arOk">执行强制改号</button>'+
+    '<button class="mbtn" id="arCancel">取消</button></div>',true);
+  $('arClose').onclick=$('arCancel').onclick=closeModal;
+  $('arOk').onclick=()=>{
+    const from=$('arFrom').value.replace(/\D/g,''),to=$('arTo').value.replace(/\D/g,'');
+    if(!/^\d{6}$/.test(from)||!/^\d{6}$/.test(to)){adminFeedback('请输入完整的 6 位数字号码');return;}
+    if(from===to){adminFeedback('原号与目标号不能相同');return;}
+    if(!connected){adminFeedback('当前离线，无法执行强制改号');logx('当前离线，无法执行强制改号','e');return;}
+    if(adminReassignPending){adminFeedback('执行中...');return;}
+    adminReassignPending=true;
+    adminFeedback('执行中...');
+    logx('正在向服务器提交强制改号...','w');
+    send({type:'admin_reassign_id',from_id:from,to_id:to,force_release:!!$('arForce').checked,
+      password:S().adminPass||''});
+  };
+}
+function sendAdminBroadcast(text,ttl){
+  if(!S().adminUnlocked){logx('请先验证管理员身份','w');return false;}
+  if(!connected){logx('当前离线，无法发射全员广播','e');adminFeedback('当前离线，无法发射全员广播');return false;}
+  if(!text){logx('全员广播内容不能为空','w');return false;}
+  broadcastPending=true;
+  const m={type:'admin_broadcast',password:S().adminPass||'',text,msg_id:uuid()};
+  if(ttl!=null&&ttl!=='')m.ttl_days=Number(ttl);
+  send(m);logx('全员发射 · 发射全员 BB 广播','w');
+  return true;
+}
+function adminLock(reason){
+  adminAuthPending=false;adminReassignPending=false;broadcastPending=false;
+  if(S().adminUnlocked)setPref('adminUnlocked',false);
+  if(reason)logx(reason,'e');
+  refreshSetValues();
+}
+function keyCapture(e){
+  if(!keyDetectOpen&&!keyWaiting)return false;
+  e.preventDefault();
+  if(e.repeat)return true;
+  const code=e.code||e.key;
+  if(keyDetectOpen){
+    keyLog.push(KEY_NAME[keyBindSlot]+' · '+code);
+    const s=$('kdState'),l=$('kdList');
+    if(s)s.textContent='该键已绑定「'+code+'」。确认后会解除原绑定。';
+    if(l)l.textContent=keyLog.join('\n');
+    return true;
+  }
+  keyPending=code;
+  const s=$('kdState');if(s)s.textContent='该键已绑定「'+code+'」。确认后会解除原绑定。';
+  return true;
+}
+function hwKeyAction(e,down){
+  if(!S().hwKeys)return false;
+  const km=S().keyMap||{};
+  if(!km.PTT||e.code!==km.PTT)return false;
+  if(!e.repeat){
+    if(S().pttKeyMode==='TOGGLE'){if(down)(state==='TX'?stopPtt():startPtt());}
+    else if(down)startPtt();else stopPtt();
+  }
+  return true;
+}
+function hwKeyOther(e){
+  if(!S().hwKeys)return false;
+  const km=S().keyMap||{};
+  if(km.CHANNEL&&e.code===km.CHANNEL){
+    const chs=activeChannels.filter(c=>String(c.channel||c.id||'').length===4);
+    if(chs.length){const cur=chs.findIndex(c=>String(c.channel||c.id)===buffer);
+      buffer=String(chs[(cur+1)%chs.length].channel||chs[(cur+1)%chs.length].id);
+      cfg.target=buffer;saveCfg();syncChannel();updateUI();sfxTone('channel');}
+    else logx('频道键按「已存台」顺序循环。','w');
+    return true;}
+  if((km.VOL_UP&&e.code===km.VOL_UP)||(km.VOL_DOWN&&e.code===km.VOL_DOWN)){
+    cfg.volume=clamp(cfg.volume+(e.code===km.VOL_UP?5:-5),0,100);
+    if(gain)gain.gain.value=cfg.volume/100;
+    saveCfg();updateUI();return true;}
+  return false;
 }
 
 const SR=16000;
@@ -3213,6 +3664,49 @@ $('btnMic').onclick=async()=>{
   catch(e){logx('授权麦克风失败','e');}
 };
 
+$('btnClearStatus').onclick=()=>setPref('statusTag','');
+$('btnThemeEnter').onclick=themeCenter;
+$('btnThemeBeta').onclick=themeCenter;
+$('btnAdminVerify').onclick=adminVerify;
+$('btnAdminExit').onclick=()=>{
+  adminAuthPending=false;adminReassignPending=false;broadcastPending=false;
+  setPref('adminUnlocked',false);logx('已退出管理员模式','g');refreshSetValues();};
+$('btnAdminChange').onclick=()=>{
+  if(!S().adminUnlocked){logx('请先在设置页验证管理员身份','w');return;}
+  openAdminReassign();};
+$('btnAdminDirect').onclick=()=>{
+  if(!S().adminUnlocked){logx('请先在设置页验证管理员身份','w');return;}
+  closeDrawer();openCompose('','announce');};
+$('btnFunOpen').onclick=()=>{
+  const s=S().funSlot;
+  if(s==='RETRO_TV'){if(camOpen)closeCamera();openTV();}
+  else{if(tvOpen)closeTV();openCamera();}
+  logx('打开 · '+(FUN_NAME[s]||''),'g');};
+$('fnFun').onclick=()=>{if(!funLongFired)$('btnFunOpen').click();};
+let funLongTimer=null,funLongFired=false;
+const funRotate=()=>{
+  const i=FUN_SLOTS.findIndex(x=>x[0]===S().funSlot);
+  setPref('funSlot',FUN_SLOTS[(i+1)%FUN_SLOTS.length][0]);
+  logx('切换右侧复古娱乐模块 · '+FUN_NAME[S().funSlot],'g');};
+$('fnFun').addEventListener('pointerdown',()=>{
+  funLongFired=false;clearTimeout(funLongTimer);
+  funLongTimer=setTimeout(()=>{funLongFired=true;funRotate();},600);});
+['pointerup','pointerleave','pointercancel'].forEach(n=>
+  $('fnFun').addEventListener(n,()=>{clearTimeout(funLongTimer);
+    setTimeout(()=>{funLongFired=false;},0);}));
+$('fnFun').addEventListener('contextmenu',e=>{
+  e.preventDefault();funLongFired=true;clearTimeout(funLongTimer);funRotate();});
+$('btnTryBroadcast2').onclick=()=>$('btnTryBroadcast').click();
+$('btnKeyDetect').onclick=openKeyDetect;
+$('btnKeyBind').onclick=()=>{if(!S().hwKeys){logx('请先启用实体按键并绑定 PTT。','w');return;}openKeyBind();};
+$('btnKeyConfirm').onclick=confirmKeyBind;
+$('btnKeyRedetect').onclick=()=>{if(keyWaiting||keyPending)openKeyBind();else logx('等待按键…','w');};
+$('btnKeyUnbind').onclick=()=>{
+  S().keyMap=Object.assign({},S().keyMap||{});delete S().keyMap[keyBindSlot];
+  setPref('keyMap',S().keyMap);renderKeyMap();refreshSetValues();
+  logx('解除当前绑定 · '+KEY_NAME[keyBindSlot],'g');};
+$('btnKeyReset').onclick=resetKeyMap;
+
 let pendingUpdate=null;
 $('btnUpdate').onclick=async()=>{
   const n=$('updateNote'),b=$('btnUpdate');b.disabled=true;
@@ -3230,9 +3724,11 @@ $('btnUpdate').onclick=async()=>{
     const j=await r.json();
     n.textContent=j.message||'检查更新失败';
     if(j.current)n.textContent+=' · 本机 v'+j.current;
-    if(j.hasUpdate){pendingUpdate=j.latest;b.textContent='下载并安装 v'+j.latest;
+    if(j.hasUpdate){pendingUpdate=j.latest;b.textContent='立即更新';
+      n.textContent='发现新版本 v'+j.latest+'，可直接在应用内更新';
       logx('发现新版本 v'+j.latest+' · '+j.asset,'w');}
-    else{pendingUpdate=null;b.textContent='检查更新';}
+    else{pendingUpdate=null;b.textContent='检查更新';
+      if(!j.dev)n.textContent='当前已是最新版本'+(j.current?' · 本机 v'+j.current:'');}
   }catch(e){n.textContent='检查更新失败，请检查网络后重试';}
   b.disabled=false;
 };
@@ -3257,7 +3753,16 @@ function fitKeys(){
   const ks=Math.max(24,Math.floor(Math.min(byW,byH)));
   document.documentElement.style.setProperty('--ks',ks+'px');
 }
-window.addEventListener('resize',()=>requestAnimationFrame(fitKeys));
+let lastPortrait=null;
+function checkOrient(){
+  const portrait=window.innerHeight>window.innerWidth;
+  document.documentElement.dataset.orient=portrait?'portrait':'landscape';
+  if(portrait&&lastPortrait!==true)logx('检测到竖屏 · 请横过来使用','w');
+  lastPortrait=portrait;
+  if(!portrait)fitKeys();
+}
+window.addEventListener('resize',()=>requestAnimationFrame(checkOrient));
+window.addEventListener('orientationchange',()=>requestAnimationFrame(checkOrient));
 
 async function boot(){
   const hadConfig=await pullRemote();
@@ -3266,7 +3771,7 @@ async function boot(){
   buffer=cfg.target||'';
   (function clock(){const d=new Date();
     $('stClock').textContent=String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');})();
-  camLoadState();fillForm();updateUI();fitKeys();applySetVisual();logx('准备就绪 · 输入6位号按住即讲');loadRadio();loadTV();
+  camLoadState();fillForm();updateUI();checkOrient();applySetVisual();logx('准备就绪 · 输入6位号按住即讲');loadRadio();loadTV();
   const qs=new URLSearchParams(location.search);
   if(qs.get('auto')==='1'){
     const port=qs.get('ws')||'8767';
