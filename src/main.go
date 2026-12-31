@@ -5,7 +5,7 @@ import (
 	"crypto/sha1"
 	"crypto/tls"
 	"crypto/x509"
-	_ "embed"
+	"embed"
 	"encoding/base64"
 	"fmt"
 	"io"
@@ -20,8 +20,8 @@ import (
 	"whatbbweb/internal/update"
 )
 
-//go:embed index.html
-var pageHTML []byte
+//go:embed web
+var webFS embed.FS
 
 func uiVersion() string {
 	if update.IsReleaseVersion() {
@@ -30,7 +30,34 @@ func uiVersion() string {
 	return "dev"
 }
 
-var pageBytes = []byte(strings.ReplaceAll(string(pageHTML), "__WHATBB_VERSION__", uiVersion()))
+var pageBytes = func() []byte {
+	b, err := webFS.ReadFile("web/index.html")
+	if err != nil {
+		panic(err)
+	}
+	return []byte(strings.ReplaceAll(string(b), "__WHATBB_VERSION__", uiVersion()))
+}()
+
+func serveWebAsset(w http.ResponseWriter, path string) bool {
+	if path != "/style.css" && !strings.HasPrefix(path, "/js/") {
+		return false
+	}
+	b, err := webFS.ReadFile("web" + path)
+	if err != nil {
+		http.NotFound(w, nil)
+		return true
+	}
+	b = []byte(strings.ReplaceAll(string(b), "__WHATBB_VERSION__", uiVersion()))
+	ct := "text/css; charset=utf-8"
+	if strings.HasSuffix(path, ".js") {
+		ct = "application/javascript; charset=utf-8"
+	}
+	w.Header().Set("Content-Type", ct)
+	w.Header().Set("Cache-Control", "no-store")
+	w.Header().Set("Content-Length", fmt.Sprint(len(b)))
+	w.Write(b)
+	return true
+}
 
 //go:embed cacert.pem
 var caPEM []byte
@@ -41,7 +68,7 @@ var faviconPNG []byte
 const (
 	appUA     = "WhatBB-Android/1.0"
 	wsGUID    = "258EAFA5-E914-47DA-95CA-C5AB0DC85B11"
-	defaultUP = "wss://yuyi.janson.work/whatbb/ws"
+	defaultUP = "wss://whatbb.live/whatbb/ws"
 )
 
 var (
@@ -98,6 +125,9 @@ func main() {
 		mux.HandleFunc("/api/radio/proxy", handleRadioProxy)
 		mux.HandleFunc("/hls.light.min.js", handleRadioScript)
 		mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
+			if serveWebAsset(w, r.URL.Path) {
+				return
+			}
 			if r.URL.Path == "/__bye" {
 				w.WriteHeader(http.StatusNoContent)
 				time.AfterFunc(120*time.Millisecond, func() {

@@ -1,0 +1,564 @@
+"use strict";
+
+"use strict";
+
+const P={
+  contacts:'whatbb_contacts', history:'whatbb_history', pager:'whatbb_pager_messages_json',
+  cfg:'whatbb_web_cfg_v3'
+};
+const jload=(k,d)=>{try{return JSON.parse(localStorage.getItem(k)||'null')||d;}catch(e){return d;}};
+const jsaveRaw=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));}catch(e){}};
+const jsave=(k,v,isCfg)=>{jsaveRaw(k,v);schedulePush(!!isCfg);};
+let contacts=jload(P.contacts,[]), history=jload(P.history,[]), pagerMessages=jload(P.pager,[]);
+let tvCustom=jload('whatbb_tv_custom',[]), photos=jload('whatbb_photos',[]), filmShots=0;
+const defaults={url:'wss://whatbb.live/whatbb/ws',id:'',token:'',accessKey:'',mode:'on',
+                volume:90,auto:true,target:'',power:'on'};
+
+const setDefaults={effects:true,sfx:true,pttEndTone:'CLASSIC',voiceFilter:false,
+  lcdTheme:'RETRO_GREEN',
+  keySound:true,voiceBroadcast:false,micBoost:true,themePagerSfx:false,
+  fmTimerKind:'RADIO',fmTimerDay:'TODAY',fmTimerMin:30,fmTimer:null,
+  pagerSound:true,browserNotify:true,
+  ttsVoice:'zh-CN-XiaoxiaoNeural',
+  statusTag:'',gender:'HIDDEN',showRegion:false,myRegion:'',
+  showFunBtn:true,funSlot:'RETRO_CAMERA',
+  hwKeys:false,hidePtt:false,pttKeyMode:'HOLD',keyMap:{},adminUnlocked:false,
+  tvVolume:80,tvMuted:false};
+let cfg=Object.assign({},defaults,jload(P.cfg,{}));
+cfg.settings=Object.assign({},setDefaults,cfg.settings||{});
+const S=()=>cfg.settings;
+function rnd(n){const a=new Uint8Array(n);crypto.getRandomValues(a);return [...a].map(x=>x.toString(16).padStart(2,'0')).join('');}
+if(!cfg.token)cfg.token=rnd(8);
+if(!cfg.id)cfg.id=String(100000+Math.floor(Math.random()*899999));
+const saveCfg=()=>jsave(P.cfg,cfg,true);
+if(typeof cfg.url==='string'&&cfg.url.indexOf('yuyi.janson.work')>=0){cfg.url=cfg.url.split('yuyi.janson.work').join('whatbb.live');saveCfg();}
+const $=id=>document.getElementById(id);
+
+let remoteOK=false,pushTimer=null,pushCfg=false;
+function snapConfig(){const o=Object.assign({},cfg);delete o.url;return o;}
+function pushRemote(includeCfg){
+  if(!remoteOK)return;
+  const body={config:includeCfg?snapConfig():null,contacts,history,pagerMessages,tvChannels:tvCustom,photos,
+    camRoll:camRoll||{},camPapers:camPapers||{},camTapes:camClips||[]};
+  try{const b=JSON.stringify(body);
+    fetch('/api/state',{method:'POST',headers:{'Content-Type':'application/json'},
+      body:b,keepalive:b.length<60000}).catch(()=>{});}catch(e){}
+}
+function schedulePush(isCfg){if(!remoteOK)return;pushCfg=pushCfg||!!isCfg;
+  clearTimeout(pushTimer);pushTimer=setTimeout(()=>{const c=pushCfg;pushCfg=false;pushRemote(c);},180);}
+function flushRemote(includeCfg){clearTimeout(pushTimer);pushCfg=false;pushRemote(!!includeCfg);}
+async function pullRemote(){
+  try{
+    const r=await fetch('/api/state',{cache:'no-store'});
+    if(!r.ok)return;
+    const s=await r.json();remoteOK=true;
+    const hadConfig=!!s.config;
+    if(s.config){
+      cfg=Object.assign({},defaults,cfg,{
+        id:s.config.id||cfg.id,token:s.config.token||cfg.token,
+        accessKey:s.config.access_key||'',mode:s.config.mode||'on',
+        power:s.config.power||'on',target:s.config.target||'',
+        auto:!!s.config.auto,volume:s.config.volume||90,
+        settings:Object.assign({},setDefaults,cfg.settings||{},s.config.settings||{})});
+    }
+    if(Array.isArray(s.contacts))contacts=s.contacts;
+    if(Array.isArray(s.history))history=s.history;
+    if(Array.isArray(s.pagerMessages))pagerMessages=s.pagerMessages;
+    if(Array.isArray(s.tvChannels))tvCustom=s.tvChannels;
+    if(Array.isArray(s.photos))photos=s.photos;
+    filmShots=photos.length%36;
+    if(s.camRoll&&s.camRoll.phase)camRoll=s.camRoll;
+    if(s.camPapers&&s.camPapers.stack)camPapers=s.camPapers;
+    if(Array.isArray(s.camTapes))camClips=s.camTapes;
+    jsaveRaw(P.cfg,cfg);jsaveRaw(P.contacts,contacts);
+    jsaveRaw(P.history,history);jsaveRaw(P.pager,pagerMessages);
+    jsaveRaw('whatbb_tv_custom',tvCustom);jsaveRaw('whatbb_photos',photos);
+    jsaveRaw('whatbb_cam_roll',camRoll||{});jsaveRaw('whatbb_cam_papers',camPapers||{});
+    jsaveRaw('whatbb_cam_tapes',camClips||[]);
+    if(s.configDir)$('cfgDirNote').textContent='配置目录：'+s.configDir;
+    return hadConfig;
+  }catch(e){return false;}
+}
+
+function uuid(){return (crypto.randomUUID?crypto.randomUUID():
+  'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g,c=>{const r=Math.random()*16|0;return (c==='x'?r:(r&3|8)).toString(16);}));}
+
+const INDEX_TABLE=[-1,-1,-1,-1,2,4,6,8,-1,-1,-1,-1,2,4,6,8];
+const STEP_TABLE=[7,8,9,10,11,12,13,14,16,17,19,21,23,25,28,31,34,37,41,45,50,55,60,66,
+  73,80,88,97,107,118,130,143,157,173,190,209,230,253,279,307,337,371,408,449,494,544,598,658,
+  724,796,876,963,1060,1166,1282,1411,1552,1707,1878,2066,2272,2499,2749,3024,3327,3660,4026,
+  4428,4871,5358,5894,6484,7132,7845,8630,9493,10442,11487,12635,13899,15289,16818,18500,20350,
+  22385,24623,27086,29794,32767];
+const FRAME=640,PKT=6+FRAME/2;
+const clamp=(v,a,b)=>v<a?a:(v>b?b:v);
+let encIndex=0;
+const ADPCM={
+  encode(pcm){
+    const out=new Uint8Array(PKT);let predictor=pcm[0],index=clamp(encIndex,0,88);
+    out[0]=1;out[1]=(FRAME>>8)&255;out[2]=FRAME&255;
+    out[3]=(predictor>>8)&255;out[4]=predictor&255;out[5]=index;
+    let low=0,half=false,p=6;
+    for(let i=1;i<FRAME;i++){
+      let d=pcm[i]-predictor,n=0;
+      if(d<0){n=8;d=-d;}
+      const step=STEP_TABLE[index];let diff=step>>3;
+      if(d>=step){n|=4;d-=step;diff+=step;}
+      if(d>=step>>1){n|=2;d-=step>>1;diff+=step>>1;}
+      if(d>=step>>2){n|=1;diff+=step>>2;}
+      predictor=clamp(predictor+((n&8)?-diff:diff),-32768,32767);
+      index=clamp(index+INDEX_TABLE[n],0,88);
+      if(!half){low=n&15;half=true;}else{out[p++]=(low|((n&15)<<4))&255;half=false;}
+    }
+    if(half)out[p++]=low&15;
+    encIndex=index;return out;
+  },
+  decode(pkt){
+    const n=(pkt.length-6)*2,out=new Int16Array(n);
+    if(n<=0)return out;
+    let predictor=(pkt[3]<<8)|pkt[4];if(predictor>32767)predictor-=65536;
+    let index=clamp(pkt[5],0,88),k=1;out[0]=predictor;
+    for(let j=6;j<pkt.length&&k<n;j++){
+      const b=pkt[j];
+      for(const nib of [b&15,b>>4]){
+        if(k>=n)break;
+        const step=STEP_TABLE[index];let diff=step>>3;
+        if(nib&4)diff+=step;if(nib&2)diff+=step>>1;if(nib&1)diff+=step>>2;
+        predictor=clamp(predictor+((nib&8)?-diff:diff),-32768,32767);
+        index=clamp(index+INDEX_TABLE[nib],0,88);
+        out[k++]=predictor;
+      }
+    }
+    return out;
+  }
+};
+const CAP_CODE=`class WhatBBCapture extends AudioWorkletProcessor{
+  constructor(){super();this.buf=new Int16Array(640);this.n=0;this.filter=false;
+    const sr=16000,Q=0.7071;
+
+    const mk=(f,isHP)=>{const w=2*Math.PI*f/sr,c=Math.cos(w),al=Math.sin(w)/(2*Q);
+      const b0=isHP?(1+c)/2:(1-c)/2,b1=isHP?-(1+c):(1-c),b2=b0,a0=1+al,a1=-2*c,a2=1-al;
+      return {b0:b0/a0,b1:b1/a0,b2:b2/a0,a1:a1/a0,a2:a2/a0,x1:0,x2:0,y1:0,y2:0};};
+    this.hp=mk(300,true);this.lp=mk(3400,false);
+    this.port.onmessage=e=>{if(e.data&&typeof e.data.filter==='boolean')this.filter=e.data.filter;};}
+  biquad(s,v){const y=s.b0*v+s.b1*s.x1+s.b2*s.x2-s.a1*s.y1-s.a2*s.y2;
+    s.x2=s.x1;s.x1=v;s.y2=s.y1;s.y1=y;return y;}
+  process(inputs){const ch=inputs[0]&&inputs[0][0];
+    if(ch){for(let i=0;i<ch.length;i++){let v=Math.max(-1,Math.min(1,ch[i]));
+      if(this.filter)v=this.biquad(this.lp,this.biquad(this.hp,v));
+      this.buf[this.n++]=v<0?v*32768:v*32767;
+      if(this.n===640){const b=new Int16Array(this.buf);this.port.postMessage(b.buffer,[b.buffer]);this.n=0;}}}
+    return true;}}registerProcessor('whatbb-capture',WhatBBCapture);`;
+const PLAY_CODE=`class WhatBBPlayback extends AudioWorkletProcessor{
+  constructor(){super();this.q=[];this.cur=null;this.i=0;
+    this.port.onmessage=e=>{if(e.data==='flush'){this.q.length=0;this.cur=null;this.i=0;return;}
+      const a=new Int16Array(e.data);if(this.q.length>6)this.q.shift();this.q.push(a);};}
+  process(inputs,outputs){const out=outputs[0][0];
+    for(let i=0;i<out.length;i++){
+      if(!this.cur){this.cur=this.q.shift()||null;this.i=0;}
+      if(this.cur){out[i]=this.cur[this.i++]/32768;if(this.i>=this.cur.length)this.cur=null;}
+      else out[i]=0;}return true;}}
+registerProcessor('whatbb-playback',WhatBBPlayback);`;
+
+let ws=null,connected=false,state='IDLE',audioCtx=null,capNode=null,playNode=null,gain=null,micStream=null;
+let lastPong=0,reconnectTimer=null,retry=0,manualClose=false,pttTimer=null;
+let buffer='',mode='direct',deckView='keypad',bankTab='saved';
+let onlineCount=null,myRegion='';
+let plazaUsers=[],activeChannels=[],peerStatuses={},channelCounts={},peerProfiles={};
+let channelRole='',channelMembers=[],myChannels=[],channelPending=0,channelMuted=false;
+let pendingOutgoingPagers={};
+const dot=$('led'),bars=[...$('bars').children];let logEl=$('log');
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+function logx(msg,cls=''){
+  if(!logEl)logEl=$('log');if(!logEl)return;
+  const d=document.createElement('div');
+  d.innerHTML='<span class="t">'+new Date().toLocaleTimeString('zh-CN',{hour12:false})+'</span><span class="'+cls+'">'+esc(msg)+'</span>';
+  logEl.prepend(d);while(logEl.children.length>60)logEl.lastChild.remove();
+}
+const unreadCount=()=>pagerMessages.filter(m=>m.isIncoming&&!m.isRead).length;
+const contactName=id=>{const c=contacts.find(x=>x.id===id);return c&&c.name?c.name:'';};
+const statusText=st=>({online:'● 在线',offline:'○ 离线',busy:'◈ 通话中',muted:'◐ 静音'}[st]||'· 查询中');
+function targetInfo(){
+  const t=buffer;
+
+  if(mode==='channel'){
+    if(/^\d{4,5}$/.test(t))return{kind:'channel',label:'CH '+t,value:t};
+    return{kind:'',label:'',value:t};
+  }
+  if(/^\d{6}$/.test(t))return{kind:'single',label:'单呼 '+t,value:t};
+  return{kind:'',label:'',value:t};
+}
+
+function setPower(p){
+  cfg.power=p;cfg.mode=(p==='mute')?'mute':'on';saveCfg();
+  $('pwr').dataset.p=p;
+  [...$('pwr').querySelectorAll('.lbl')].forEach(e=>e.classList.toggle('act',e.dataset.v===p));
+  if(p==='off'){disconnect();logx('已关机','w');}
+  else if(connected)send({type:'set_mode',mode:cfg.mode});
+  else connect();
+  updateUI();
+}
+function updateUI(){
+  if(radioPausedByPtt&&state!=='TX'){radioPausedByPtt=false;
+    if(radioPlaying){try{$('radioAudio').play().catch(()=>{});}catch(e){}}
+    renderRadioNow();}
+  if(tvPausedByPtt&&state!=='TX'){tvPausedByPtt=false;
+    if(tvPlaying){const v=tvVid();if(v)try{v.play().catch(()=>{});}catch(e){}}}
+  const ti=targetInfo(),p=cfg.power,un=unreadCount();
+  const n=connected?(state==='TX'?4:state==='RX'?3:2):(p==='off'?0:1);
+  bars.forEach((b,i)=>b.classList.toggle('act',i<n));
+  let lc='',lt='STBY';
+  if(p==='off'){lt='OFF';}
+  else if(state==='TX'){lc='tx';lt='TX';}
+  else if(state==='RX'){lc='rx';lt='RX';}
+  else if(!connected){lc='wait';lt='CONN';}
+  else if(cfg.mode==='mute'){lc='wait';lt='MUTE';}
+  else if(un){lt='BB';}
+  else {lc='rx';lt='STBY';}
+  dot.className='led '+lc;$('ledTag').textContent=lt;
+  $('lcd').className='lcd'+(p==='off'?' off':'');
+  const smap={'off':'POWER OFF','tx':'TX 发射中','rx':'RX 接收中','mute':'MUTE 静音',
+              'on':'ONLINE 待机','conn':'CONNECTING...'};
+  const sk=p==='off'?'off':state==='TX'?'tx':state==='RX'?'rx':!connected?'conn':cfg.mode==='mute'?'mute':'on';
+  $('stStatus').textContent=smap[sk];
+  $('stMyId').textContent=cfg.id||'------';
+  $('stOnline').textContent='在线 '+(onlineCount==null?'--':onlineCount)+(myRegion?' · '+myRegion:'');
+  let main,sub,foot;
+  if(state==='TX'){main=ti.value||'------';sub='正在发射 · 松开 PTT 结束';foot='REAL-TIME TRANSMITTING';}
+  else if(state==='RX'){main=ti.value||'------';sub='正在接收 · 等待对方松麦';foot='AUTO PLAYBACK ACTIVE';}
+  else if(state==='WAIT'){main=ti.value||'------';sub='正在呼叫 · 等待接通';foot='HOLD TO TALK · 按住即讲';}
+  else if(p==='off'){main='--- ---';sub='拨动顶部开关开机进入待机';foot='请打开顶部电源';}
+  else if(!connected){main='--- ---';sub='正在连接中转服务器';foot='等待连接';}
+  else if(un){main=ti.value?ti.value.replace(/(\d{3})(\d{3})/,'$1 $2'):'--- ---';
+    sub=un===1?'您有一条消息待查看':'您有 '+un+' 条消息待查看';foot='点击查看 ▶';}
+  else if(!ti.kind){
+
+    const cap=mode==='channel'?4:6;
+    const full=(buffer+'______').slice(0,mode==='channel'?5:6);
+    main=mode==='channel'?'CH '+full:full.replace(/^(\d{3})/,'$1 ');
+    sub=buffer.length
+      ? '已输入 '+buffer.length+' 位 · 还差 '+(cap-buffer.length)+' 位'
+      : (mode==='channel'?'输入 4 位公频或 5 位专频':'输入 6 位对讲呼号');
+    foot=buffer.length?'继续拨号 · 输满后按住 PTT':'准备就绪 · 输入6位号按住即讲';
+  } else {
+    main=ti.kind==='channel'?('CH '+ti.value):ti.value.replace(/(\d{3})(\d{3})/,'$1 $2');
+    const st=peerStatuses[ti.value];
+    sub=ti.kind==='channel'?'已加入 · 按住 PTT 群讲'
+      :st==='offline'?'对方离线 · 可发送 BB'
+      :st==='muted'?'对方已开启静音免打扰'
+      :st==='busy'?'对方通话中 · 请稍后呼叫'
+      :'按住 PTT 发起单呼';
+    foot='HOLD TO TALK · 无需对方同意直接播放';
+  }
+  $('stMain').innerHTML=esc(main)+(state==='IDLE'&&buffer.length>0&&
+    buffer.length<(mode==='channel'?5:6)?'<span class="cursor">▌</span>':'');
+  if(ti.kind==='channel'&&joinedChannel===ti.value&&state==='IDLE'&&connected&&p!=='off'){
+    sub='已加入 CH '+ti.value+(channelRole?' · '+channelRole:'')+
+      (channelMembers.length?' · 在线成员 '+channelMembers.length:'');
+    foot=channelMuted?'已被禁言 · 当前频道仅可收听':'已加入 · 按住 PTT 群讲';
+  }
+  if(tvPlaying&&state==='IDLE'&&p!=='off'&&connected){
+    sub='电视直播中 · '+(tvCur?tvCur.name:'自定义直播源');
+    foot='RETRO TV · 按住 PTT 自动让路，点「电视」换台';
+  }else if(radioPlaying&&state==='IDLE'&&p!=='off'&&connected){
+    sub='电台收听中 · '+(radioCur?radioCur.name:'自定义源');
+    foot='FM RADIO · 点「电台」切台，按住 PTT 自动让路';
+  }
+  $('stSub').textContent=sub;$('stFoot').textContent=foot;
+  $('footMode').textContent=ti.kind==='channel'?'MULTI-USER CHANNEL':'DIRECT · 1V1';
+  document.querySelectorAll('.lcd-mode .seg').forEach(b=>b.classList.toggle('act',b.dataset.mode===mode));
+  $('btnSaveTarget').textContent=mode==='channel'?'存台':'存号';
+  const pt=$('ptt'),t=$('pttTitle'),u=$('pttSub');
+  pt.disabled=!connected||state==='RX'||p==='off';
+
+  pt.classList.toggle('down',state==='TX');
+  if(p==='off'){t.textContent='已关机';u.textContent='请拨动顶部开关至「待机」';}
+  else if(state==='TX'){t.textContent='发射中 · 松开结束';u.textContent='REAL-TIME TRANSMITTING';}
+  else if(state==='RX'){t.textContent='正在接收发言…';u.textContent='AUTO PLAYBACK ACTIVE';}
+  else if(state==='WAIT'){t.textContent='正在呼叫…';u.textContent='等待确认 · 松开取消';}
+  else if(!connected){t.textContent='按住说话 · PTT';u.textContent='PTT · 暂不可发射';}
+  else if(ti.kind==='channel'){t.textContent='按住群讲 · PTT';u.textContent='同频道多人实时群讲';}
+  else {t.textContent='按住说话 · PTT';u.textContent='HOLD TO TALK · 按住即讲';}
+  $('unread').style.display=un?'inline-block':'none';
+  if(un>9)$('unread').textContent='9+';else $('unread').textContent=String(un);
+  ['fnContacts','fnPlaza'].forEach(id=>$(id).classList.toggle('act',deckView==='bank'&&
+    ((id==='fnContacts'&&!isPlazaTab())||(id==='fnPlaza'&&isPlazaTab()))));
+  $('modeNote').textContent=connected?'当前：已连上真实中继':'当前：未连接';
+}
+
+let flashSubTimer=null;
+function flashSub(msg,ms=2400){
+  const el=$('stSub');if(!el)return;
+  clearTimeout(flashSubTimer);el.textContent=msg;
+  flashSubTimer=setTimeout(()=>{if(el.textContent===msg)updateUI();},ms);
+}
+
+function send(o){if(ws&&ws.readyState===1){ws.send(JSON.stringify(o));return true;}return false;}
+function registerMsg(){
+  const o={type:'register',id:cfg.id,token:cfg.token,supports_ch5:true,is_fresh_install:false,
+           mode:cfg.mode,status_tag:S().statusTag||'',gender:S().gender||'HIDDEN',
+           show_region:!!S().showRegion,last_broadcast_seq:lastBroadcastSeq};
+  if(cfg.accessKey)o.access_key=cfg.accessKey;
+  return o;
+}
+function profileMsg(){return{type:'set_profile',status_tag:S().statusTag||'',gender:S().gender||'HIDDEN',
+  show_region:!!S().showRegion};}
+let joinedChannel='';
+function syncChannel(){
+  const ti=targetInfo(),want=ti.kind==='channel'?ti.value:'';
+  if(want===joinedChannel)return;
+  if(joinedChannel&&connected)send({type:'channel_leave',channel:joinedChannel});
+  joinedChannel=want;channelRole='';channelMembers=[];
+  if(want&&connected){send({type:'channel_join',channel:want});
+    send({type:'query_status',ids:[]});logx('正在加入频道 CH '+want,'g');}
+  else if(joinedChannel&&!want)logx('已退出频道 · 输入4位/5位频道号入频','w');
+}
+function connect(){
+  if(ws&&(ws.readyState===0||ws.readyState===1))return;
+  readForm();if(cfg.power==='off'){cfg.power='on';cfg.mode='on';saveCfg();$('pwr').dataset.p='on';
+    [...$('pwr').querySelectorAll('.lbl')].forEach(e=>e.classList.toggle('act',e.dataset.v==='on'));}
+  manualClose=false;
+  if(!/^wss?:\/\//i.test(cfg.url)){logx('请先在设置中填写中转服务器地址','e');return;}
+  logx(cfg.url);logx('正在连接中继频道...');updateUI();
+  try{ws=new WebSocket(cfg.url);}catch(e){logx('连接失败 · 请重试','e');scheduleReconnect();return;}
+  ws.binaryType='arraybuffer';
+  ws.onopen=()=>{connected=true;retry=0;lastPong=Date.now();send(registerMsg());updateUI();};
+  ws.onmessage=e=>{
+    if(typeof e.data==='string'){try{handleJson(JSON.parse(e.data));}catch(err){}}
+    else handleBinary(new Uint8Array(e.data));
+  };
+  ws.onerror=()=>logx('中继不可用 · 请检查网络或稍后重试','w');
+  ws.onclose=()=>{connected=false;state='IDLE';stopCapture();logx('中继已断开（重连中）','w');updateUI();
+    adminAuthPending=false;adminReassignPending=false;broadcastPending=false;
+    if(S().adminUnlocked){setPref('adminUnlocked',false);
+      logx('管理员验证失效，请重新验证','w');refreshSetValues();}
+    if(!manualClose)scheduleReconnect();};
+}
+function disconnect(){manualClose=true;clearTimeout(reconnectTimer);stopCapture();
+  if(ws){try{ws.close();}catch(e){}}ws=null;connected=false;state='IDLE';updateUI();sfxTone('offline');logx('已断开');}
+function scheduleReconnect(){
+  if(!cfg.auto||manualClose||cfg.power==='off')return;
+  clearTimeout(reconnectTimer);const d=Math.min(15000,1000*Math.pow(2,retry++));
+  reconnectTimer=setTimeout(()=>{if(!manualClose&&cfg.power!=='off')connect();},d);
+}
+function forceReconnect(){logx('信号波动，等待恢复...','w');
+  manualClose=true;if(ws){try{ws.close();}catch(e){}}ws=null;connected=false;state='IDLE';
+  manualClose=false;retry=0;connect();}
+function handleJson(o){
+  const t=o.type||'';
+  switch(t){
+    case 'registered':
+
+      if(o.id&&!cfg.id){cfg.id=String(o.id);$('cfgId').value=cfg.id;saveCfg();}
+      else if(o.id&&String(o.id)!==cfg.id){logx('服务端回包呼号 '+o.id+' 与本机 '+cfg.id+' 不同，沿用本机号','w');}
+      if(o.my_region){myRegion=o.my_region;S().myRegion=o.my_region;saveCfg();}
+      if(joinedChannel)send({type:'channel_join',channel:joinedChannel});
+      logx('在线待机 · 输入6位号或切频道对讲','g');sfxTone('online');
+      updateUI();break;
+    case 'pong':lastPong=Date.now();break;
+    case 'ptt_granted':if(state==='WAIT'){state='TX';updateUI();}break;
+    case 'ptt_rejected':{
+      const why={offline:'对方 当前离线',busy:'对方 正在通话中',muted:'对方 已开启静音免打扰',
+        self:'不能呼叫本机号码',channel_busy:'频道忙 ·  正在发言',
+        not_in_channel:'请先验证并进入该频道后再发言',invalid_id:'请输入完整的 6 位数字号码',
+        invalid_channel:'请输入完整的 4 位或 5 位频道号'};
+      const r=o.reason||'',msg='无法呼叫 · '+(why[r]||r||'未知原因');
+      logx('无法呼叫 ('+(why[r]||r||'未知原因')+')','e');sfxTone('error');
+      if(state!=='IDLE'){stopCapture();state='IDLE';updateUI();}
+      flashSub(msg);break;}
+    case 'ptt_interrupted':case 'audio_timeout':case 'timeout':case 'incoming_stop':
+      if(t==='timeout')logx('单次发射达到 60 秒上限，已自动松麦','w');
+      if(t==='audio_timeout')logx('麦克风无声音上传，已自动松麦','w');
+      if(t==='ptt_interrupted'||t==='timeout'||t==='audio_timeout'){stopCapture();send({type:'ptt_stop'});state='IDLE';updateUI();}
+      if(t==='incoming_stop'&&state==='RX'){flushPlay();state='IDLE';updateUI();}
+      break;
+    case 'incoming_start':case 'channel_incoming_start':
+      if(state==='TX')break;
+      flushPlay();state='RX';updateUI();sfxTone('incoming');logx('◀ 正在直接播报来自 '+(o.from||o.channel||'------')+' 的对讲','g');break;
+    case 'channel_incoming_stop':if(state==='RX'){flushPlay();state='IDLE';updateUI();}break;
+    case 'channel_ptt_stop':case 'ptt_stop':if(state==='TX'){stopCapture();state='IDLE';updateUI();}break;
+    case 'pager_message':{
+      const from=o.from||'------',text=o.text||'';
+      if(!text.length)break;
+      const isBc=!!o.is_broadcast||from==='ADMIN';
+      const msg={id:o.msg_id||uuid(),peerId:from==='ADMIN'?'系统广播':from,
+        text,timestamp:o.ts||Date.now(),isIncoming:true,isRead:false,
+        channelId:o.channel||'',isBroadcast:isBc,senderRegion:o.from_region||''};
+      pagerMessages.unshift(msg);jsave(P.pager,pagerMessages);
+      recordHistory(isBc?'系统广播':from,!!o.channel);
+      logx(isBc?'✉ 系统广播 · '+text.slice(0,40):'✉ BB 传呼 · 来自 '+from+'：'+text.slice(0,40),'g');
+      pagerAlert(from,text,isBc);updateUI();if(deckView==='bank')renderBank();break;}
+    case 'pager_sent':{
+      const mid=o.msg_id||'',pend=pendingOutgoingPagers[mid]||{};
+      delete pendingOutgoingPagers[mid];
+      const target=pend.target||o.to||o.channel||'',isCh=!!(pend.isChannel||o.channel);
+      if(o.admin_direct_announce||(mid&&mid===directAnnounceMsgId)){
+        adminDirectOn=true;directAnnounceMsgId='';refreshSetValues();
+        logx('管理员直读上麦：已开启（小夏原话直读）','g');}
+      const msg={id:mid||uuid(),peerId:target,text:pend.text||'',timestamp:o.ts||Date.now(),
+        isIncoming:false,isRead:true,channelId:isCh?target:'',isBroadcast:false,senderRegion:''};
+      if(msg.text){pagerMessages.unshift(msg);jsave(P.pager,pagerMessages);}
+      if(target)recordHistory(target,isCh);
+      const via=!!o.via_operator,cnt=o.delivered_count==null?1:o.delivered_count;
+      logx(isCh?'✉ 频道 '+target+' 群传呼已送达 '+cnt+' 人'
+        :via?'✉ 已委托 007 寻呼员离线转达 → '+target
+        :'✉ BB 传呼已送达 '+target,'g');sfxTone('sent');
+      updateUI();if(deckView==='bank')renderBank();break;}
+    case 'pager_rejected':{
+      const reasons={invalid_channel:'请输入完整的 4 位频道号',invalid_id:'请输入完整的 6 位数字号码',
+        admin_rate_limited:'管理员验证过于频繁，请稍后再试',
+        empty_channel:'频道 '+o.channel+' 当前没有其他在线成员',
+        muted:'你在频道 '+o.channel+' 已被禁言，无法发送消息'};
+      delete pendingOutgoingPagers[o.msg_id||''];
+      logx('BB 传呼发送失败 ('+(reasons[o.reason]||o.reason||' 当前离线，传呼未送达')+')','e');sfxTone('error');
+      if(o.reason==='pager_store_full')logx('007 寻呼台暂存已满，请等对方上线查收后再发','e');
+      break;}
+    case 'status_result':
+      if(o.statuses)for(const k in o.statuses){peerStatuses[k]=o.statuses[k];if(o.statuses[k]==='offline')delete peerProfiles[k];}
+      if(o.channel_counts)Object.assign(channelCounts,o.channel_counts);
+      if(o.profiles)Object.assign(peerProfiles,o.profiles);
+      updateUI();if(deckView==='bank')renderBank();break;
+    case 'plaza_result':
+      plazaUsers=Array.isArray(o.users)?o.users:[];
+      activeChannels=Array.isArray(o.active_channels)?o.active_channels:[];
+      if(o.online_count!=null)onlineCount=o.online_count;
+      for(const u of plazaUsers){if(u&&u.id)peerStatuses[u.id]=u.status||'online';}
+      updateUI();if(deckView==='bank')renderBank();break;
+    case 'channel_state':case 'channel_detail':{
+      if(o.channel)channelCounts[o.channel]=o.member_count==null?1:o.member_count;
+      if(o.member_count!=null)onlineCount=o.member_count;
+      channelRole=o.my_role||'';channelPending=o.pending_count||0;channelMuted=!!(o.is_self_muted||o.muted);
+      channelMembers=Array.isArray(o.members)?o.members:channelMembers;
+      if(channelRole)logx('频道 CH '+(o.channel||joinedChannel)+' · '+channelRole+
+        (channelMembers.length?' · 在线成员 '+channelMembers.length:'')+
+        (channelPending?' · 待审核入群申请 '+channelPending:''),'g');
+      if(channelMembers.length)for(const m of channelMembers){if(m&&m.id)peerStatuses[m.id]=m.online===false?'offline':'online';
+        if(m&&m.id&&m.status_tag)peerProfiles[m.id]=Object.assign({},peerProfiles[m.id],{status_tag:m.status_tag});}
+      updateUI();if(deckView==='bank')renderBank();break;}
+    case 'channel_busy':logx('频道忙 · '+(o.speaker||'')+' 正在发言','w');break;
+    case 'offline':logx('对方 当前离线','w');break;
+    case 'invalid_id':logx('请输入完整的 6 位数字号码','w');break;
+    case 'invalid_channel':logx('请输入完整的 4 位或 5 位频道号','w');break;
+    case 'id_conflict':
+
+      pendingSuggestedId=o.suggested_id?String(o.suggested_id):'';
+      logx('该号码已被其他设备占用，请换一个'+(pendingSuggestedId?'（服务端建议 '+pendingSuggestedId+'，未自动改号）':''),'e');
+      if(drawerOpen)refreshSuggestedBtn();break;
+    case 'id_change_rejected':logx(o.conflict?'该号码已被其他设备占用，请换一个':'号码必须是 6 位纯数字','e');break;
+    case 'unauthorized':logx('访问密钥不正确，请检查设置','e');break;
+    case 'error':sfxTone('error');logx('服务器错误'+(o.code?' ('+o.code+')':'')+(o.message?'：'+o.message:''),'e');break;
+    case 'app_update':logx('发现新版本，建议立即更新体验','w');break;
+    case 'profile_updated':logx('我的资料已同步','g');if(o.status_tag)S().statusTag=o.status_tag;
+      saveCfg();updateUI();break;
+    case 'status_tag':if(o.status_tag){S().statusTag=o.status_tag;saveCfg();updateUI();}break;
+    case 'statuses':if(o.statuses)Object.assign(peerStatuses,o.statuses);updateUI();
+      if(deckView==='bank')renderBank();break;
+    case 'profiles':if(o.profiles)Object.assign(peerProfiles,o.profiles);updateUI();
+      if(deckView==='bank')renderBank();break;
+    case 'my_channels':myChannels=Array.isArray(o.channels)?o.channels:[];
+      logx('我创建 / 管理的 5 位频道 '+myChannels.length+' 个','g');updateUI();break;
+    case 'channel_counts':if(o.channel_counts||o.counts)Object.assign(channelCounts,o.channel_counts||o.counts);
+      updateUI();if(deckView==='bank')renderBank();break;
+    case 'channel_create_result':case 'channel_delete_result':case 'channel_update_result':case 'channel_action_result':{
+      const ok=!!(o.ok||o.success),msg=o.message||'';
+      logx((t==='channel_create_result'?'创建频道':t==='channel_delete_result'?'解散频道':
+        t==='channel_update_result'?'更新频道':'频道操作')+(ok?'成功':'失败')+(msg?' · '+msg:''),ok?'g':'e');
+      if(ok&&t==='channel_create_result'&&o.channel){joinedChannel=String(o.channel);
+        send({type:'channel_join',channel:joinedChannel});}
+      break;}
+    case 'channel_left':logx('已退出频道 · 输入4位/5位频道号入频','w');channelRole='';channelMembers=[];
+      if(o.channel===joinedChannel)joinedChannel='';updateUI();break;
+    case 'channel_kicked':logx('你已被移出频道 '+(o.channel||''),'e');channelRole='';channelMembers=[];
+      joinedChannel='';updateUI();break;
+    case 'channel_muted_notice':channelMuted=!!o.muted;
+      logx(channelMuted?'已被禁言 · 当前频道仅可收听':'已解除禁言','w');updateUI();break;
+    case 'empty_channel':case 'not_in_channel':case 'wrong_passcode':case 'pending':{
+      const msgs={empty_channel:'当前频道暂无在线成员，发出可能无人收到',
+        not_in_channel:'尚未加入 · 请重新选择频道',wrong_passcode:'口令错误 · 输入正确口令可直接加入频道',
+        pending:'入群申请已提交，等待创建者或管理员审核同意后将自动进入'};
+      logx(msgs[t],'w');break;}
+    case 'channel_join_request_sent':logx('已申请加入 · 等待审核','g');break;
+    case 'channel_join_request_notice':logx('申请加入 CH '+(o.channel||'')+' · 待审核入群申请','g');
+      channelPending++;updateUI();break;
+    case 'channel_join_reviewed':logx(o.approve?'创建者 / 管理员同意进入':'加入申请被拒绝',o.approve?'g':'e');
+      if(o.approve&&o.channel){joinedChannel=String(o.channel);send({type:'channel_join',channel:joinedChannel});}
+      break;
+    case 'channel_join_rejected':logx('加入申请被拒绝','e');break;
+    case 'talk_state_sync':case 'talk_state_result':
+      if(o.state==='idle'&&state==='RX'){flushPlay();state='IDLE';updateUI();}break;
+    case 'admin_auth_result':{
+      adminAuthPending=false;
+      if(o.admin_ids)adminIds=Array.isArray(o.admin_ids)?o.admin_ids:Object.keys(o.admin_ids);
+      if(o.admins)adminIds=Array.isArray(o.admins)?o.admins:adminIds;
+      if(o.max_admins!=null)adminMax=o.max_admins;
+      if(o.ch4_admin_scopes)adminScopes=Array.isArray(o.ch4_admin_scopes)?o.ch4_admin_scopes:Object.keys(o.ch4_admin_scopes);
+      if(o.extra_direct_announce!=null)adminDirectOn=!!o.extra_direct_announce;
+      const ok=!!(o.ok||o.success||o.is_admin||o.admin);
+      if(ok){
+        setPref('adminUnlocked',true);
+        adminFeedback('管理员模式已开启');
+        closeModal();logx('管理员模式已开启','g');sfxTone('online');
+        const n=$('updateNote');if(n)n.textContent='管理员模式已开启 · 点击「发文字」将开放全员 BB 广播发射口。';
+      }else{
+        adminFeedback('管理员密码错误');
+        logx('管理员密码错误'+(o.reason?' ('+o.reason+')':'')+' · 管理员密码验证失败，请重新在设置中解锁','e');
+        sfxTone('error');
+      }
+      refreshSetValues();break;}
+    case 'admin_reassign_result':{
+      adminReassignPending=false;
+      const ok=!!(o.ok||o.success||o.status==='success');
+      const from=o.from_id||'',to=o.to_id||'';
+      if(ok){
+        adminFeedback('改号成功'+(from&&to?' · '+from+' → '+to:''));
+        logx('改号成功'+(from&&to?' · '+from+' → '+to:''),'g');sfxTone('sent');
+        if(to&&from&&String(cfg.id)===String(from)){cfg.id=String(to);saveCfg();updateUI();}
+      }else{
+        adminFeedback('改号失败'+(o.reason?' ('+o.reason+')':''));
+        logx('改号失败'+(o.reason?' ('+o.reason+')':''),'e');sfxTone('error');
+      }
+      break;}
+    case 'admin_broadcast_sent':{
+      broadcastPending=false;
+      const seq=o.broadcast_seq||o.seq;
+      if(seq!=null)lastBroadcastSeq=seq;
+      adminFeedback('全员广播 #'+(seq==null?'':seq)+' 已发送');
+      const un=$('updateNote');if(un)un.textContent='全员广播 #'+(seq==null?'':seq)+' 已发送';
+      logx('全员广播 #'+(seq==null?'':seq)+' 发射全员 BB 广播 成功','g');sfxTone('sent');
+      break;}
+    case 'admin_broadcast_rejected':{
+      broadcastPending=false;
+      const r=o.reason||'';
+      adminFeedback('广播发送失败 ('+r+')');
+      const un=$('updateNote');if(un)un.textContent='广播发送失败 ('+r+')';
+      logx('广播发送失败 ('+r+')','e');sfxTone('error');
+      break;}
+    case 'admin_rate_limited':
+      adminAuthPending=false;broadcastPending=false;
+      adminFeedback('管理员验证过于频繁，请稍后再试');
+      logx('管理员验证过于频繁，请稍后再试','w');break;
+    case 'admin_unauthorized':
+      adminLock('管理员验证失效，请重新验证');break;
+    case 'admin_password':
+      if(o.password){S().adminPass=String(o.password);saveCfg();}
+      logx('管理员口令已更新','g');break;
+    case 'admin_direct_announce':case 'system_broadcast':{
+      const from=o.from||'ADMIN',text=o.text||o.content||'';
+      if(o.extra_direct_announce!=null||o.direct_announce!=null)adminDirectOn=!!(o.extra_direct_announce||o.direct_announce);
+      if(o.direct_announce===true||o.direct_announce==='on')adminDirectOn=true;
+      if(o.direct_announce===false||o.direct_announce==='off')adminDirectOn=false;
+      refreshSetValues();
+      const seq=o.broadcast_seq||o.seq||0;
+      if(seq&&seq<=lastBroadcastSeq)break;
+      if(seq)lastBroadcastSeq=seq;
+      if(!text.length)break;
+      const msg={id:o.msg_id||uuid(),peerId:'系统广播',text,timestamp:o.ts||Date.now(),
+        isIncoming:true,isRead:false,channelId:'',isBroadcast:true,senderRegion:''};
+      pagerMessages.unshift(msg);jsave(P.pager,pagerMessages);
+      recordHistory('系统广播',false);
+      logx('✉ 系统广播 · '+text.slice(0,40),'g');
+      pagerAlert('ADMIN',text,true);updateUI();if(deckView==='bank')renderBank();break;}
+    default:break;
+  }
+}
+let rxWarned=false;

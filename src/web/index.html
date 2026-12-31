@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>WHAT BB · UHF·FM·BB __WHATBB_VERSION__</title>
+<link rel="icon" type="image/png" href="/favicon.png">
+<link rel="apple-touch-icon" href="/favicon.png">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<div class="rig">
+  <div class="grip l"></div><div class="grip r"></div>
+  <div class="screw tl"></div><div class="screw tr"></div><div class="screw bl"></div><div class="screw br"></div>
+
+  <div class="deck">
+    <div class="plate">
+      <div class="brand"><i>☢</i>WHAT BB</div>
+      <div class="legend">UHF·FM·BB __WHATBB_VERSION__</div>
+    </div>
+    <div class="deck-right">
+      <button class="setbtn" id="btnSettings">设置</button>
+      <div class="switch" id="pwr" data-p="on">
+        <div class="slider"></div>
+        <div class="lbl" data-v="off">OFF</div>
+        <div class="lbl" data-v="mute">MUTE</div>
+        <div class="lbl act" data-v="on">ON</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="bezel">
+    <div class="screw tl"></div><div class="screw tr"></div><div class="screw bl"></div><div class="screw br"></div>
+    <div class="lcd" id="lcd">
+      <div class="lcd-row">
+        <span class="lcd-status" id="stStatus">ONLINE 待机</span>
+        <span class="lcd-right">
+          <span id="stFm">FM▶</span><span id="stClock">--:--</span><span id="stOl">OL·</span>
+          <span class="bars" id="bars"><i></i><i></i><i></i><i></i></span>
+        </span>
+      </div>
+      <div class="lcd-hr"></div>
+      <div class="lcd-row lcd-id">
+        <span>本机号 <b id="stMyId">------</b></span>
+        <span class="spacer" style="flex:1"></span>
+        <button class="mini-btn" id="btnCopy">复制</button>
+      </div>
+      <div class="lcd-main" id="stMain">--- ---</div>
+      <div class="lcd-sub" id="stSub">输入 6 位对讲呼号</div>
+      <div class="lcd-mode">
+        <button class="seg act" data-mode="direct">单呼·6位</button>
+        <button class="seg" data-mode="channel">频道·4/5位</button>
+        <span class="spacer"></span>
+        <button class="mini-btn" id="btnSaveTarget">存号</button>
+      </div>
+      <div class="vu"><span class="tag">MIC</span><span class="track"><i id="vuTx"></i></span>
+        <span class="tag">SPK</span><span class="track"><i id="vuRx"></i></span></div>
+      <div class="lcd-foot"><span id="stFoot">准备就绪 · 输入6位号按住即讲</span><span id="stOnline">在线 --</span></div>
+    </div>
+  </div>
+
+  <div class="midbar">
+    <span class="led" id="led"></span><span class="led-tag" id="ledTag">STBY</span>
+    <div class="grille"></div><span class="led-tag">SPK</span>
+  </div>
+
+  <div class="toolbar">
+    <button class="fn" id="fnInbox">BB消息<span class="badge" id="unread" style="display:none">9+</span></button>
+    <button class="fn" id="fnCompose">发文字</button>
+    <button class="fn" id="fnContacts">联系人</button>
+    <button class="fn" id="fnPlaza">寻呼台</button>
+    <button class="fn" id="fnRadio">电台</button>
+    <button class="fn" id="fnTV">电视</button>
+    <button class="fn" id="fnCamera">相机柜</button>
+    <button class="fn" id="fnFun">复古娱乐</button>
+  </div>
+
+  <div id="deckArea">
+    <div class="keybed" id="keybed">
+      <div class="keyrow">
+        <button class="key" data-d="1"><span class="k">1</span><span class="s">ABC</span></button>
+        <button class="key" data-d="2"><span class="k">2</span><span class="s">DEF</span></button>
+        <button class="key" data-d="3"><span class="k">3</span><span class="s">GHI</span></button>
+      </div>
+      <div class="keyrow">
+        <button class="key" data-d="4"><span class="k">4</span><span class="s">JKL</span></button>
+        <button class="key" data-d="5"><span class="k">5</span><span class="s">MNO</span></button>
+        <button class="key" data-d="6"><span class="k">6</span><span class="s">PQR</span></button>
+      </div>
+      <div class="keyrow">
+        <button class="key" data-d="7"><span class="k">7</span><span class="s">STU</span></button>
+        <button class="key" data-d="8"><span class="k">8</span><span class="s">VWX</span></button>
+        <button class="key" data-d="9"><span class="k">9</span><span class="s">YZ</span></button>
+      </div>
+      <div class="keyrow">
+        <button class="key act" data-d="C"><span class="k">清除</span><span class="s">C</span></button>
+        <button class="key" data-d="0"><span class="k">0</span><span class="s">+</span></button>
+        <button class="key act" data-d="DEL"><span class="k">退格</span><span class="s">DEL</span></button>
+      </div>
+    </div>
+    <div class="bank" id="bank" style="display:none">
+      <div class="bank-head"><span class="t" id="bankTitle">联系人</span>
+        <button class="mini-btn" id="bankRefresh" style="border-color:#5c6874;color:#c3ccd5;opacity:1">刷新</button></div>
+      <div class="bank-tabs" id="bankTabs"></div>
+      <div class="bank-list" id="bankList"></div>
+      <div class="bank-foot" id="bankFoot"></div>
+    </div>
+  </div>
+
+  <div class="ptt-wrap">
+    <button class="ptt" id="ptt" disabled>
+      <span class="t" id="pttTitle">按住说话 · PTT</span>
+      <span class="u" id="pttSub">HOLD TO TALK · 按住即讲</span>
+    </button>
+  </div>
+  <div class="foot"><span>WHAT BB · RIG</span><span id="footMode">DIRECT · 1V1</span></div>
+
+  <div id="tvPanel">
+    <div class="tv-console">
+      <div class="tv-screen">
+        <video id="tvScreen" playsinline></video>
+        <div class="tv-curv"></div>
+        <div class="tv-osd" id="tvNow">TV STANDBY</div>
+        <div class="tv-off" id="tvOff">TV STANDBY · 点电源或播放键开机</div>
+      </div>
+      <div class="tv-side">
+        <div class="tv-hdr"><span>复古显像管电视</span>
+          <span><button class="x fs" id="tvFullBtn">网页全屏</button>
+          <button class="x" id="tvBack">返回对讲</button></span></div>
+        <div class="mrow"><button class="mbtn" id="tvPrev">◀ 上一个</button>
+          <button class="mbtn act" id="tvPower">开机</button>
+          <button class="mbtn" id="tvNext">下一个 ▶</button>
+          <button class="mbtn" id="tvImportBtn">导入直播源</button></div>
+        <div class="tv-vol"><span>音量</span>
+          <input type="range" id="tvVol" min="0" max="100" value="80">
+          <span class="val" id="tvVolVal">80%</span>
+          <button class="mbtn" id="tvMute">🔇 静音</button></div>
+        <input class="minput" id="tvSearch" placeholder="搜索电视台名称 / 分组">
+        <div class="rd-tags" id="tvTags"></div>
+        <div class="tv-list" id="tvList"></div>
+        <div class="rd-tip" id="tvTip"></div>
+        <div class="tv-import" id="tvImport">
+          <label class="mlabel">在此粘贴 M3U 或 TXT 直播源</label>
+          <textarea class="minput" id="tvText" placeholder="#EXTM3U&#10;#EXTINF:-1 tvg-name=&quot;示例台&quot;,示例台&#10;https://.../live.m3u8"></textarea>
+          <div class="mrow"><button class="mbtn act" id="tvParse">解析并导入</button>
+            <button class="mbtn" id="tvSub">从订阅地址拉取</button>
+            <button class="mbtn" id="tvClear">清空本机导入频道</button></div>
+          <input class="minput" id="tvSubUrl" placeholder="订阅地址 (http:// 或 https://)">
+          <div class="rd-tip" id="tvImportTip"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div id="camPanel"></div>
+  <div id="radioPanel">
+    <div class="rd-console">
+      <div class="rd-main">
+        <div class="rd-hdr"><span>FM 网络收音机</span><button class="x" id="rdBack">返回对讲</button></div>
+        <div class="rd-now"><span id="rdNow"></span><span class="f" id="rdFreq"></span></div>
+        <div class="rd-now tight"><span id="rdState">待机</span><span class="f">FM RADIO · <span id="rdCount">615</span> STATIONS</span></div>
+        <div class="mrow"><button class="mbtn" id="rdPrev">◀ 上一个</button><button class="mbtn" id="rdStop">停止收听</button><button class="mbtn" id="rdNext">下一个 ▶</button></div>
+        <div class="rd-vol">音量 <input type="range" id="rdVol" min="0" max="100" value="80"> <span id="rdVolVal">80%</span></div>
+        <div class="mrow"><button class="mbtn act" id="rdSong">点歌送给台友 · 511314</button></div>
+        <div class="hr"></div>
+        <label class="mlabel">本机自定义源（mp3 / m3u8 直链）</label>
+        <input class="minput" id="rdCustom" placeholder="https://...">
+        <div class="mrow"><button class="mbtn" id="rdPlayCustom">播放自定义源</button><button class="mbtn" id="rdClearCustom">清除</button></div>
+      </div>
+      <div class="rd-side">
+        <input class="minput" id="rdSearch" placeholder="搜台名 / 频率 / 分组">
+        <div class="rd-tags" id="rdTags"></div>
+        <div class="rd-list" id="rdList"></div>
+        <div class="rd-tip" id="rdTip"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="mask" id="mask"></div>
+<div class="modal" id="modal"></div>
+
+<div class="drawer" id="drawer">
+  <div class="setbar">
+    <button class="bk" id="btnSetBack">返回</button>
+    <span class="tt" id="setTitle">设置</span>
+    <span class="v" id="setVer">__WHATBB_VERSION__</span>
+  </div>
+  <div class="setbody">
+    <div class="setpage act" id="setHome">
+      <div class="sethead">
+        <div class="l1">WHAT BB   /   呼号设置</div>
+        <div class="l2"><span id="headId">--- ---</span><span id="headStatus">未设状态</span></div>
+        <div class="l3"><span>WHAT BB 实验室 <span class="beta">BETA</span></span><span>__WHATBB_VERSION__</span></div>
+      </div>
+      <div id="setGroups"></div>
+      <button class="setmore" id="btnSetMore">收起更多设置</button>
+    </div>
+    <div id="setPages"></div>
+  </div>
+</div>
+
+<script src="/hls.light.min.js"></script>
+<audio id="radioAudio" preload="none"></audio>
+<script src="/js/core.js"></script>
+<script src="/js/rig.js"></script>
+<script src="/js/contacts.js"></script>
+<script src="/js/radio-tv.js"></script>
+<script src="/js/camera.js"></script>
+<script src="/js/pager.js"></script>
+<script src="/js/settings.js"></script>
+<script src="/js/admin.js"></script>
+<script src="/js/sfx.js"></script>
+<script src="/js/boot.js"></script>
+</body>
+</html>
