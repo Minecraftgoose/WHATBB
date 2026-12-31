@@ -105,7 +105,7 @@ function hwKeyOther(e){
     const chs=activeChannels.filter(c=>String(c.channel||c.id||'').length===4);
     if(chs.length){const cur=chs.findIndex(c=>String(c.channel||c.id)===buffer);
       buffer=String(chs[(cur+1)%chs.length].channel||chs[(cur+1)%chs.length].id);
-      cfg.target=buffer;saveCfg();syncChannel();updateUI();sfxTone('channel');}
+      mode='channel';cfg.dialMode=mode;cfg.target=buffer;saveCfg();syncChannel();updateUI();sfxTone('channel');}
     else logx('频道键按「已存台」顺序循环。','w');
     return true;}
   if((km.VOL_UP&&e.code===km.VOL_UP)||(km.VOL_DOWN&&e.code===km.VOL_DOWN)){

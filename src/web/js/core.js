@@ -12,7 +12,7 @@ const jsave=(k,v,isCfg)=>{jsaveRaw(k,v);schedulePush(!!isCfg);};
 let contacts=jload(P.contacts,[]), history=jload(P.history,[]), pagerMessages=jload(P.pager,[]);
 let tvCustom=jload('whatbb_tv_custom',[]), photos=jload('whatbb_photos',[]), filmShots=0;
 const defaults={url:'wss://whatbb.live/whatbb/ws',id:'',token:'',accessKey:'',mode:'on',
-                volume:90,auto:true,target:'',power:'on'};
+                volume:90,auto:true,target:'',power:'on',dialMode:'direct'};
 
 const setDefaults={effects:true,sfx:true,pttEndTone:'CLASSIC',voiceFilter:false,
   lcdTheme:'RETRO_GREEN',
@@ -58,6 +58,7 @@ async function pullRemote(){
         id:s.config.id||cfg.id,token:s.config.token||cfg.token,
         accessKey:s.config.access_key||'',mode:s.config.mode||'on',
         power:s.config.power||'on',target:s.config.target||'',
+        dialMode:s.config.dial_mode||s.config.dialMode||cfg.dialMode||'direct',
         auto:!!s.config.auto,volume:s.config.volume||90,
         settings:Object.assign({},setDefaults,cfg.settings||{},s.config.settings||{})});
     }
@@ -268,6 +269,7 @@ function updateUI(){
   $('footMode').textContent=ti.kind==='channel'?'MULTI-USER CHANNEL':'DIRECT · 1V1';
   document.querySelectorAll('.lcd-mode .seg').forEach(b=>b.classList.toggle('act',b.dataset.mode===mode));
   $('btnSaveTarget').textContent=mode==='channel'?'存台':'存号';
+  $('btnChannelManage').style.display=mode==='channel'?'':'none';
   const pt=$('ptt'),t=$('pttTitle'),u=$('pttSub');
   pt.disabled=!connected||state==='RX'||p==='off';
 
@@ -303,16 +305,116 @@ function registerMsg(){
 }
 function profileMsg(){return{type:'set_profile',status_tag:S().statusTag||'',gender:S().gender||'HIDDEN',
   show_region:!!S().showRegion};}
-let joinedChannel='';
+let joinedChannel='',chPasscode='',chRequests=[];
+function joinChannel(ch,pass){
+  if(pass!=null)chPasscode=String(pass);
+  const o={type:'channel_join',channel:ch};
+  if(chPasscode)o.passcode=chPasscode;
+  send(o);
+}
 function syncChannel(){
   const ti=targetInfo(),want=ti.kind==='channel'?ti.value:'';
   if(want===joinedChannel)return;
   if(joinedChannel&&connected)send({type:'channel_leave',channel:joinedChannel});
-  joinedChannel=want;channelRole='';channelMembers=[];
-  if(want&&connected){send({type:'channel_join',channel:want});
+  joinedChannel=want;channelRole='';channelMembers=[];chPasscode='';
+  if(want&&connected){joinChannel(want);
+    send({type:'channel_query_detail',channel:want});
     send({type:'query_status',ids:[]});logx('正在加入频道 CH '+want,'g');}
   else if(joinedChannel&&!want)logx('已退出频道 · 输入4位/5位频道号入频','w');
 }
+function chMine(ch){return myChannels.find(x=>String(typeof x==='object'?(x.channel||x.id):x)===ch)||null;}
+function openChannelJoinAuth(ch,detail){
+  ch=String(ch||joinedChannel||buffer||'');
+  if(!ch)return;
+  const d=detail||{},mine=chMine(ch);
+  const wrong=!!d.wrong_passcode;
+  openModal('<h2>加入专属频道 · CH '+esc(ch)+' <button class="x" id="cjClose">关闭</button></h2>'+
+    '<div class="mstate">'+(wrong?'口令错误 · 输入正确口令可直接加入频道':'已启用口令进入，请填写口令')+'</div>'+
+    '<input class="minput" id="cjPass" maxlength="16" placeholder="输入进入口令" value="'+esc(chPasscode)+'">'+
+    '<div class="mstate" id="cjState">输入正确口令可直接加入频道</div>'+
+    '<div class="mrow"><button class="mbtn act" id="cjOk">验证口令并进入</button></div>'+
+    (d.require_approval?'<div class="mstate">可与口令同时开启：有口令直进，无口令可申请审核</div>':'')+
+    '<div class="hr"></div>'+
+    '<div class="mstate">—— 或没有口令，直接向创建者 / 管理员申请 ——</div>'+
+    '<input class="minput" id="cjNote" maxlength="32" placeholder="申请备注（选填，如：老王车队）">'+
+    '<div class="mrow"><button class="mbtn" id="cjReq">申请创建者 / 管理员同意进入</button>'+
+    (mine?'<button class="mbtn" id="cjEdit">编辑 5 位频道 · CH '+esc(ch)+'</button>':'')+
+    '<button class="mbtn" id="cjCancel">取消</button></div>',true);
+  $('cjClose').onclick=$('cjCancel').onclick=closeModal;
+  const submit=()=>{
+    const v=$('cjPass').value.trim();
+    if(!v){$('cjState').textContent='请输入进入口令';return;}
+    if(!connected){$('cjState').textContent='当前离线，无法进入频道';logx('当前离线，无法进入频道','e');return;}
+    chPasscode=v;closeModal();joinChannel(ch,v);
+    logx('正在加入 · 等待频道确认','w');
+  };
+  $('cjOk').onclick=submit;
+  $('cjPass').onkeydown=e=>{if(e.code==='Enter'){e.preventDefault();submit();}};
+  $('cjReq').onclick=()=>{
+    if(!connected){logx('当前离线，无法申请加入','e');return;}
+    send({type:'channel_join_request',channel:ch,note:$('cjNote').value.trim()});
+    logx('已申请加入 · 等待审核','g');closeModal();
+  };
+  const ed=$('cjEdit');if(ed)ed.onclick=()=>openChannelEdit(ch);
+}
+function openChannelEdit(ch){
+  ch=String(ch||buffer||joinedChannel||'');
+  const mine=chMine(ch),edit=!!mine;
+  const req=chRequests.filter(x=>x.channel===ch);
+  openModal('<h2>'+(edit?'编辑 5 位频道 · CH '+esc(ch):'创建 5 位专属频道')+
+    ' <button class="x" id="cmClose">关闭</button></h2>'+
+    '<label class="mlabel">5 位频道号</label>'+
+    '<input class="minput" id="cmCh" inputmode="numeric" maxlength="5" placeholder="请输入 5 位频道号" value="'+esc(ch)+'"'+(edit?' readonly':'')+'>'+
+    '<label class="mlabel">频道名称</label>'+
+    '<input class="minput" id="cmName" maxlength="20" placeholder="请输入频道名称" value="'+esc(mine&&mine.name||'')+'">'+
+    '<label class="mlabel">'+(edit?'新口令（留空保持原口令不变）':'设置进入口令（如 1234）')+'</label>'+
+    '<input class="minput" id="cmPass" maxlength="16" placeholder="设置进入口令（如 1234）">'+
+    '<div class="mrow"><label class="mstate" style="flex:1">启用「口令进入」'+
+      '<span class="sb">有口令直进</span></label>'+
+      '<label class="sw2"><input type="checkbox" id="cmUsePass"'+(mine&&(mine.has_password||mine.has_passcode)?' checked':'')+'><i></i></label></div>'+
+    '<div class="mrow"><label class="mstate" style="flex:1">启用「创建者 / 管理员同意进入」'+
+      '<span class="sb">可与口令同时开启：有口令直进，无口令可申请审核</span></label>'+
+      '<label class="sw2"><input type="checkbox" id="cmApprove"'+(mine&&mine.require_approval?' checked':'')+'><i></i></label></div>'+
+    '<div class="mrow"><label class="mstate" style="flex:1">在「在线频道」中公开显示</label>'+
+      '<label class="sw2"><input type="checkbox" id="cmPublic"'+(mine&&mine.is_public?' checked':'')+'><i></i></label></div>'+
+    (req.length?'<div class="mstate">✋ 待审核入群申请 ('+req.length+')</div>'+
+      req.map((x,i)=>'<div class="mrow"><span class="mstate" style="flex:1">'+esc(x.note||x.target_id||x.target_token||'申请加入 CH '+ch)+
+        '</span><button class="mbtn" data-ri="'+i+'" data-ra="1">同意</button>'+
+        '<button class="mbtn" data-ri="'+i+'" data-ra="0">拒绝</button></div>').join(''):'')+
+    '<div class="mstate" id="cmState">校验并保存</div>'+
+    '<div class="mrow"><button class="mbtn act" id="cmOk">保存设置</button>'+
+    (edit?'<button class="mbtn" id="cmDel">解散此 5 位频道</button>':'')+
+    '<button class="mbtn" id="cmCancel">取消</button></div>',true);
+  $('cmClose').onclick=$('cmCancel').onclick=closeModal;
+  $('cmOk').onclick=()=>{
+    const num=$('cmCh').value.replace(/\D/g,''),name=$('cmName').value.trim(),pass=$('cmPass').value.trim();
+    const st=$('cmState'),own=!!chMine(num);
+    if(!/^\d{5}$/.test(num)){st.textContent='请输入完整的 5 位频道号';return;}
+    if(!name){st.textContent='请输入频道名称';return;}
+    if($('cmUsePass').checked&&!pass&&!own){st.textContent='设置进入口令（如 1234）';return;}
+    if(!connected){st.textContent='当前离线，无法保存频道设置';return;}
+    const o=own?{type:'channel_update',channel:num}:{type:'channel_create',channel:num};
+    o.name=name;o.is_public=$('cmPublic').checked;o.require_approval=$('cmApprove').checked;
+    if(own){o.keep_passcode=!pass;if(pass)o.passcode=pass;}
+    else if($('cmUsePass').checked&&pass)o.passcode=pass;
+    if(!send(o)){st.textContent='当前离线，无法连接中继频道...';return;}
+    st.textContent=own?'正在提交频道设置...':'正在创建 5 位专频...';
+    logx(st.textContent,'w');flashSub(st.textContent);
+    setTimeout(()=>{if($('cmState')===st)closeModal();},600);
+  };
+  const del=$('cmDel');if(del)del.onclick=()=>{
+    if(!connected){logx('当前离线，无法解散频道','e');return;}
+    send({type:'channel_delete',channel:ch});closeModal();
+  };
+  document.querySelectorAll('#modal [data-ri]').forEach(b=>b.onclick=()=>{
+    const x=req[Number(b.dataset.ri)];if(!x)return;
+    send({type:'channel_review_request',channel:ch,target_id:x.target_id||'',
+      target_token:x.target_token||'',approve:b.dataset.ra==='1'});
+    logx(b.dataset.ra==='1'?'创建者 / 管理员同意进入':'加入申请被拒绝','g');
+    chRequests=chRequests.filter(y=>y!==x);closeModal();
+  });
+}
+$('btnChannelManage').onclick=()=>openChannelEdit(buffer||joinedChannel);
 function connect(){
   if(ws&&(ws.readyState===0||ws.readyState===1))return;
   readForm();if(cfg.power==='off'){cfg.power='on';cfg.mode='on';saveCfg();$('pwr').dataset.p='on';
@@ -352,7 +454,7 @@ function handleJson(o){
       if(o.id&&!cfg.id){cfg.id=String(o.id);$('cfgId').value=cfg.id;saveCfg();}
       else if(o.id&&String(o.id)!==cfg.id){logx('服务端回包呼号 '+o.id+' 与本机 '+cfg.id+' 不同，沿用本机号','w');}
       if(o.my_region){myRegion=o.my_region;S().myRegion=o.my_region;saveCfg();}
-      if(joinedChannel)send({type:'channel_join',channel:joinedChannel});
+      if(joinedChannel)joinChannel(joinedChannel);
       logx('在线待机 · 输入6位号或切频道对讲','g');sfxTone('online');
       updateUI();break;
     case 'pong':lastPong=Date.now();break;
@@ -365,6 +467,7 @@ function handleJson(o){
       const r=o.reason||'',msg='无法呼叫 · '+(why[r]||r||'未知原因');
       logx('无法呼叫 ('+(why[r]||r||'未知原因')+')','e');sfxTone('error');
       if(state!=='IDLE'){stopCapture();state='IDLE';updateUI();}
+      if(r==='not_in_channel'&&joinedChannel)openChannelJoinAuth(joinedChannel,{has_passcode:true});
       flashSub(msg);break;}
     case 'ptt_interrupted':case 'audio_timeout':case 'timeout':case 'incoming_stop':
       if(t==='timeout')logx('单次发射达到 60 秒上限，已自动松麦','w');
@@ -434,6 +537,8 @@ function handleJson(o){
         (channelPending?' · 待审核入群申请 '+channelPending:''),'g');
       if(channelMembers.length)for(const m of channelMembers){if(m&&m.id)peerStatuses[m.id]=m.online===false?'offline':'online';
         if(m&&m.id&&m.status_tag)peerProfiles[m.id]=Object.assign({},peerProfiles[m.id],{status_tag:m.status_tag});}
+      if(t==='channel_detail'&&!channelRole&&(o.has_passcode||o.has_password||o.require_approval||o.wrong_passcode))
+        openChannelJoinAuth(o.channel||joinedChannel,o);
       updateUI();if(deckView==='bank')renderBank();break;}
     case 'channel_busy':logx('频道忙 · '+(o.speaker||'')+' 正在发言','w');break;
     case 'offline':logx('对方 当前离线','w');break;
@@ -461,10 +566,13 @@ function handleJson(o){
       updateUI();if(deckView==='bank')renderBank();break;
     case 'channel_create_result':case 'channel_delete_result':case 'channel_update_result':case 'channel_action_result':{
       const ok=!!(o.ok||o.success),msg=o.message||'';
-      logx((t==='channel_create_result'?'创建频道':t==='channel_delete_result'?'解散频道':
-        t==='channel_update_result'?'更新频道':'频道操作')+(ok?'成功':'失败')+(msg?' · '+msg:''),ok?'g':'e');
+      const rs=(t==='channel_create_result'?'创建频道':t==='channel_delete_result'?'解散频道':
+        t==='channel_update_result'?'更新频道':'频道操作')+(ok?'成功':'失败')+(msg?' · '+msg:'');
+      logx(rs,ok?'g':'e');flashSub(rs);
       if(ok&&t==='channel_create_result'&&o.channel){joinedChannel=String(o.channel);
-        send({type:'channel_join',channel:joinedChannel});}
+        buffer=joinedChannel;cfg.target=buffer;mode='channel';cfg.dialMode=mode;saveCfg();
+        flashSub('已创建并进入 5 位专频 CH '+joinedChannel);
+        joinChannel(joinedChannel);}
       break;}
     case 'channel_left':logx('已退出频道 · 输入4位/5位频道号入频','w');channelRole='';channelMembers=[];
       if(o.channel===joinedChannel)joinedChannel='';updateUI();break;
@@ -472,16 +580,20 @@ function handleJson(o){
       joinedChannel='';updateUI();break;
     case 'channel_muted_notice':channelMuted=!!o.muted;
       logx(channelMuted?'已被禁言 · 当前频道仅可收听':'已解除禁言','w');updateUI();break;
-    case 'empty_channel':case 'not_in_channel':case 'wrong_passcode':case 'pending':{
+    case 'empty_channel':case 'not_in_channel':case 'pending':{
       const msgs={empty_channel:'当前频道暂无在线成员，发出可能无人收到',
-        not_in_channel:'尚未加入 · 请重新选择频道',wrong_passcode:'口令错误 · 输入正确口令可直接加入频道',
+        not_in_channel:'尚未加入 · 请重新选择频道',
         pending:'入群申请已提交，等待创建者或管理员审核同意后将自动进入'};
       logx(msgs[t],'w');break;}
+    case 'wrong_passcode':logx('口令错误 · 输入正确口令可直接加入频道','e');
+      openChannelJoinAuth(o.channel||joinedChannel,{wrong_passcode:true,has_passcode:true});break;
     case 'channel_join_request_sent':logx('已申请加入 · 等待审核','g');break;
     case 'channel_join_request_notice':logx('申请加入 CH '+(o.channel||'')+' · 待审核入群申请','g');
+      chRequests.push({channel:String(o.channel||''),target_id:o.target_id||o.from_id||'',
+        target_token:o.target_token||o.token||'',note:o.note||''});
       channelPending++;updateUI();break;
     case 'channel_join_reviewed':logx(o.approve?'创建者 / 管理员同意进入':'加入申请被拒绝',o.approve?'g':'e');
-      if(o.approve&&o.channel){joinedChannel=String(o.channel);send({type:'channel_join',channel:joinedChannel});}
+      if(o.approve&&o.channel){joinedChannel=String(o.channel);joinChannel(joinedChannel);}
       break;
     case 'channel_join_rejected':logx('加入申请被拒绝','e');break;
     case 'talk_state_sync':case 'talk_state_result':

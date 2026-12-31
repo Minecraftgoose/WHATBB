@@ -22,6 +22,7 @@ type persistedConfig struct {
 	Mode      string          `json:"mode"`
 	Power     string          `json:"power"`
 	Target    string          `json:"target"`
+	DialMode  string          `json:"dial_mode"`
 	Auto      bool            `json:"auto"`
 	Volume    int             `json:"volume"`
 	Settings  json.RawMessage `json:"settings,omitempty"`
@@ -158,6 +159,13 @@ func cleanConfig(m map[string]interface{}) *persistedConfig {
 		c.Power = "on"
 	}
 	c.Target = s("target")
+	c.DialMode = s("dialMode")
+	if c.DialMode == "" {
+		c.DialMode = s("dial_mode")
+	}
+	if c.DialMode != "channel" {
+		c.DialMode = "direct"
+	}
 	if v, ok := m["auto"].(bool); ok {
 		c.Auto = v
 	}

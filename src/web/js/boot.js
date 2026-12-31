@@ -263,20 +263,25 @@ async function boot(){
   const hadConfig=await pullRemote();
   if(!cfg.token)cfg.token=rnd(8);
   if(!cfg.id)cfg.id=String(100000+Math.floor(Math.random()*899999));
-  buffer=cfg.target||'';
+  mode=cfg.dialMode==='channel'?'channel':'direct';
+  buffer=String(cfg.target||'');
+  if(mode==='channel'&&!/^\d{4,5}$/.test(buffer))buffer='';
+  if(mode==='direct'&&buffer.length>6)buffer=buffer.slice(0,6);
+  if(buffer!==cfg.target){cfg.target=buffer;saveCfg();}
   (function clock(){const d=new Date();
     $('stClock').textContent=String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');})();
-  camLoadState();fillForm();updateUI();fitKeys();applySetVisual();logx('准备就绪 · 输入6位号按住即讲');loadRadio();loadTV();
+  syncChannel();camLoadState();fillForm();updateUI();fitKeys();applySetVisual();logx('准备就绪 · 输入6位号按住即讲');loadRadio();loadTV();
   const qs=new URLSearchParams(location.search);
   if(qs.get('auto')==='1'){
     const port=qs.get('ws')||'8767';
     cfg.url='ws://'+(location.hostname||'127.0.0.1')+':'+port+'/whatbb/ws';
     cfg.auto=true;cfg.power='on';cfg.mode='on';
-    if(!cfg.target){cfg.target='654321';buffer='654321';}
+    if(!cfg.target&&mode==='direct'){cfg.target='654321';buffer='654321';}
     saveCfg();fillForm();
     $('pwr').dataset.p='on';[...$('pwr').querySelectorAll('.lbl')].forEach(e=>e.classList.toggle('act',e.dataset.v==='on'));
     updateUI();setTimeout(connect,120);
   }
   if(!hadConfig)flushRemote(true);
+  openPermDialog();
 }
 boot();

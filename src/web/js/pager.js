@@ -10,7 +10,7 @@ function renderInbox(){
   if(inboxIdx>=list.length)inboxIdx=Math.max(0,list.length-1);
   const m=list[inboxIdx];
   const body=list.length?list.map((x,i)=>
-    '<div class="pmsg '+(x.isIncoming&&!x.isRead?'unread':'')+'" data-i="'+i+'">'+
+    '<div class="pmsg '+(i===inboxIdx?'sel ':'')+(x.isIncoming&&!x.isRead?'unread':'')+'" data-i="'+i+'">'+
       '<div class="h"><span>'+(x.isBroadcast?'公告':x.channelId?'频道 群发':'')+' '+
         (x.isIncoming?'来自 '+(x.senderRegion?x.senderRegion+' · ':'')+esc(x.peerId):'发往 '+esc(x.peerId))+
         (x.channelId?' · CH '+esc(x.channelId):'')+'</span><span>'+fmtTime(x.timestamp)+(x.isIncoming&&!x.isRead?' · 未读':'')+'</span></div>'+
@@ -23,9 +23,9 @@ function renderInbox(){
     '<div class="mrow"><button class="mbtn'+(inboxDir==='in'?' act':'')+'" id="piIn">收件</button>'+
       '<button class="mbtn'+(inboxDir==='out'?' act':'')+'" id="piOut">已发</button>'+
       '<button class="mbtn" id="piAll">全部已读</button></div>'+
-    '<div class="pager-num">· '+un+' 未读 ('+list.length+') · '+((inboxIdx+1)||0)+' / '+list.length+'</div>'+
+    '<div class="pager-num">· '+un+' 未读 ('+list.length+') ·</div>'+
     '<div class="plist" id="piList">'+body+'</div>'+
-    '<div class="mrow"><button class="mbtn" id="piPrev">上一条</button><button class="mbtn" id="piNext">下一条</button>'+
+    '<div class="mrow">'+
       (m?'<button class="mbtn" id="piReply">回传呼</button>':'')+
       '<button class="mbtn" id="piCompose">再发一条</button><button class="mbtn act" id="piSend">发传呼</button></div>'+
     '<div class="mrow"><button class="mbtn" id="piDel">删</button>'+
@@ -36,8 +36,7 @@ function renderInbox(){
   $('piOut').onclick=()=>{inboxDir='out';inboxIdx=0;renderInbox();};
   $('piAll').onclick=()=>{pagerMessages.forEach(x=>{if(x.isIncoming)x.isRead=true;});jsave(P.pager,pagerMessages);
     updateUI();renderInbox();logx('全部已读','g');};
-  $('piPrev').onclick=()=>{if(inboxIdx>0){inboxIdx--;renderInbox();}};
-  $('piNext').onclick=()=>{if(inboxIdx<list.length-1){inboxIdx++;renderInbox();}};
+
   const d=$('piReply');if(d)d.onclick=()=>{openCompose(m.channelId||m.peerId,!!m.channelId);};
   $('piCompose').onclick=()=>openCompose(m?m.channelId||m.peerId:'',!!(m&&m.channelId));
   $('piSend').onclick=()=>openCompose();
@@ -46,8 +45,10 @@ function renderInbox(){
   $('piClear').onclick=()=>{pagerMessages=pagerMessages.filter(x=>x.isIncoming!==(inboxDir==='in'));
     jsave(P.pager,pagerMessages);updateUI();renderInbox();logx(inboxDir==='in'?'清空收件':'清空已发','g');};
   [...$('piList').querySelectorAll('.pmsg')].forEach(el=>el.onclick=()=>{
-    const x=list[+el.dataset.i];if(!x||!x.isIncoming||x.isRead)return;
-    x.isRead=true;jsave(P.pager,pagerMessages);updateUI();renderInbox();});
+    const x=list[+el.dataset.i];if(!x)return;
+    inboxIdx=+el.dataset.i;
+    if(x.isIncoming&&!x.isRead){x.isRead=true;jsave(P.pager,pagerMessages);updateUI();}
+    renderInbox();});
 }
 $('fnInbox').onclick=openInbox;
 
@@ -63,7 +64,8 @@ function composeSendLabel(t,target){
   if(t==='channel')return '群发传呼';
   return target&&peerStatuses[target]==='offline'?'委托 007 转达':'发射传呼';}
 function openCompose(prefill,isCh){
-  composeTab=typeof isCh==='string'?isCh:(isCh?'channel':'single');
+  composeTab=typeof isCh==='string'?isCh:
+    (typeof isCh==='undefined'?(mode==='channel'?'channel':'single'):(isCh?'channel':'single'));
   if((composeTab==='broadcast'||composeTab==='announce')&&!S().adminUnlocked)composeTab='single';
   const t=composeTab,adm=S().adminUnlocked,noTarget=(t==='broadcast'||t==='announce');
   const ti=targetInfo();
@@ -166,6 +168,7 @@ function openCompose(prefill,isCh){
     else send({type:'pager_send',to:target,text,msg_id:mid});
     closeModal();logx(t==='channel'?'群发传呼':'发射传呼','g');
   };
-  if(start&&!noTarget)send({type:'query_status',ids:[start]});
+  doState();
+  if(start&&!noTarget&&t!=='channel')send({type:'query_status',ids:[start]});
 }
 $('fnCompose').onclick=()=>openCompose();

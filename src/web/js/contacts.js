@@ -73,7 +73,7 @@ function renderBank(){
 }
 function selectTarget(id,st){
   const isCh=/^\d{4,5}$/.test(id);
-  mode=isCh?'channel':'direct';buffer=id;cfg.target=id;saveCfg();
+  mode=isCh?'channel':'direct';buffer=id;cfg.target=id;cfg.dialMode=mode;saveCfg();syncChannel();
   showDeck('keypad');updateUI();
   logx('在线台友快选（点击自动填号） · '+id,'g');
   if(!isCh)send({type:'query_status',ids:[id]});

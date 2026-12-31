@@ -126,7 +126,7 @@ function digit(d){
 }
 $('keybed').addEventListener('pointerdown',e=>{const k=e.target.closest('.key');if(!k)return;e.preventDefault();digit(k.dataset.d);});
 document.querySelectorAll('.lcd-mode .seg').forEach(b=>b.onclick=()=>{
-  mode=b.dataset.mode;buffer='';cfg.target='';saveCfg();syncChannel();updateUI();});
+  mode=b.dataset.mode;buffer='';cfg.target='';cfg.dialMode=mode;saveCfg();syncChannel();updateUI();});
 $('btnSaveTarget').onclick=()=>{
   const ti=targetInfo();
   if(!ti.kind){logx(mode==='channel'?'切到「频道·4位」输满 4 位频道号后，点绿屏「存台」手动保存'
