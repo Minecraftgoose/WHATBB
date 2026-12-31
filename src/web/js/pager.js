@@ -1,14 +1,23 @@
 "use strict";
 function fmtTime(ts){const d=new Date(ts);return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');}
-let inboxDir='in',inboxIdx=0;
+let inboxDir='in',inboxIdx=0,inboxSelId='';
 function inboxList(){return pagerMessages.filter(m=>m.isIncoming=== (inboxDir==='in'));}
 function openInbox(){
   inboxDir='in';inboxIdx=0;renderInbox();
+}
+function inboxVisible(){const m=$('modal');return !!m&&m.classList.contains('open')&&!!$('piList');}
+function refreshInboxLive(){
+  if(!inboxVisible())return;
+  const st=$('piList').scrollTop,sh=$('piList').scrollHeight;
+  if(inboxSelId){const i=inboxList().findIndex(x=>x.id===inboxSelId);inboxIdx=i<0?0:i;}
+  renderInbox();
+  const pl=$('piList');if(pl)pl.scrollTop=st+(pl.scrollHeight-sh);
 }
 function renderInbox(){
   const list=inboxList(),un=unreadCount();
   if(inboxIdx>=list.length)inboxIdx=Math.max(0,list.length-1);
   const m=list[inboxIdx];
+  inboxSelId=m?m.id:'';
   const body=list.length?list.map((x,i)=>
     '<div class="pmsg '+(i===inboxIdx?'sel ':'')+(x.isIncoming&&!x.isRead?'unread':'')+'" data-i="'+i+'">'+
       '<div class="h"><span>'+(x.isBroadcast?'公告':x.channelId?'频道 群发':'')+' '+
@@ -18,7 +27,7 @@ function renderInbox(){
     :'<div class="bank-empty">'+(inboxDir==='in'
       ?'【 暂无收件传呼消息 】<br>收到文字时绿屏将提示「您有一条消息待查看」'
       :'【 暂无已发传呼记录 】<br>你发出的单人传呼与频道群发将记录在此')+'</div>';
-  openModal('<h2>WHAT BB · 寻呼机 <button class="x" id="piClose">返回</button></h2>'+
+  openModal('<h2>WHAT BB · 寻呼机 <button class="x ico" id="piClose" title="返回" aria-label="返回">'+svgIco('back')+'</button></h2>'+
     '<div class="sub">RETRO NUMERIC & TEXT PAGER</div>'+
     '<div class="mrow"><button class="mbtn'+(inboxDir==='in'?' act':'')+'" id="piIn">收件</button>'+
       '<button class="mbtn'+(inboxDir==='out'?' act':'')+'" id="piOut">已发</button>'+
@@ -78,7 +87,7 @@ function openCompose(prefill,isCh){
     :st==='online'?'对方在线 · 发送后立即嘀嘀响'
     :'正在查询对方在线状态...';
   const online=plazaUsers.filter(u=>u.id&&u.status!=='offline');
-  const head='<h2>'+composeTitle(t)+' <button class="x" id="pcClose">取消</button></h2>'+
+  const head='<h2>'+composeTitle(t)+' <button class="x ico" id="pcClose" title="取消" aria-label="取消">'+svgIco('close')+'</button></h2>'+
     '<div class="sub">RETRO NUMERIC & TEXT PAGER</div>'+
     '<div class="mrow"><button class="mbtn'+(t==='single'?' act':'')+'" id="pcSingle">单人</button>'+
       '<button class="mbtn'+(t==='channel'?' act':'')+'" id="pcChannel">频道</button>'+
@@ -87,7 +96,7 @@ function openCompose(prefill,isCh){
     (adm&&!noTarget?'<div class="mstate">验证通过后，点击「发文字」将开放全员 BB 广播发射口。</div>':'');
   const adminBlock=adm?'<div class="setrow"><div class="tx">电台直读上麦（511314）'+
     '<span class="sb" id="pcDirect">'+(adminDirectOn?'管理员直读上麦：已开启（小夏原话直读）':'管理员直读上麦：关闭（正常点歌/互动）')+'</span></div>'+
-    '<button class="bk" id="pcDirectOpen">直读开</button></div>'+
+    '<button class="bk ico" id="pcDirectOpen" title="直读开" aria-label="直读开">'+svgIco('mic')+'</button></div>'+
     '<div class="mstate" id="pcDirectTip">点此开启</div>':'';
   const ttlBlock=t==='broadcast'?'<div class="mlabel">离线用户上线补发有效期</div>'+
     '<div class="mrow" id="pcTtl">'+TTL_OPTS.map(o=>'<button class="mbtn'+(String(broadcastTtl)===o[0]?' act':'')+'" data-ttl="'+o[0]+'">'+o[1]+'</button>').join('')+'</div>':'';

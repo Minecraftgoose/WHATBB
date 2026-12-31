@@ -7,7 +7,7 @@ function adminFeedback(txt,kind){
 }
 function adminVerify(){
   if(!connected){logx('当前离线，无法验证管理员权限','e');return;}
-  openModal('<h2>管理员模式验证 <button class="x" id="avClose">关闭</button></h2>'+
+  openModal('<h2>管理员模式验证 <button class="x ico" id="avClose" title="关闭" aria-label="关闭">'+svgIco('close')+'</button></h2>'+
     '<div class="mstate">请输入管理员密码</div>'+
     '<div class="mrow"><input class="fld2" id="avPass" maxlength="32" placeholder="请输入管理员密码" value="'+esc(S().adminPass||'')+'"></div>'+
     '<div class="mstate" id="avState">待验证</div>'+
@@ -30,7 +30,7 @@ function adminVerify(){
 }
 function openAdminReassign(){
   if(!S().adminUnlocked){logx('请先在设置页验证管理员身份','w');return;}
-  openModal('<h2>管理员强制改号 <button class="x" id="arClose">关闭</button></h2>'+
+  openModal('<h2>管理员强制改号 <button class="x ico" id="arClose" title="关闭" aria-label="关闭">'+svgIco('close')+'</button></h2>'+
     '<div class="mstate">在线设备立即生效并自动切换；离线设备将自动挂起，下次上线瞬间自动变更（同时自动迁移 5 位专频管理权限）。</div>'+
     '<label class="mlabel">当前 6 位呼号（要修改的设备）</label>'+
     '<input class="minput" id="arFrom" inputmode="numeric" maxlength="6" placeholder="例如 392817">'+

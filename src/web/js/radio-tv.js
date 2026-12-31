@@ -15,7 +15,7 @@ function radioFiltered(){
 function radioVolume(){const v=Number(S().radioVolume);return isNaN(v)?80:Math.max(0,Math.min(100,v));}
 function renderRadioNow(){
   const n=$('rdNow'),f=$('rdFreq'),s=$('rdState');if(!n)return;
-  if(radioCur){n.textContent=(radioPlaying?'▶ ':'')+radioCur.name;f.textContent=radioCur.freq_display||'FM';}
+  if(radioCur){n.innerHTML=iconize(esc((radioPlaying?'▶ ':'')+radioCur.name));f.textContent=radioCur.freq_display||'FM';}
   else{n.textContent='未收听 · 点下方列表选台';f.textContent='FM --';}
   if(s)s.textContent=radioPlaying?(radioPausedByPtt?'已为发射让路':'正在收听'):'待机';
 }
@@ -99,7 +99,8 @@ function closeRadio(){
   radioOpen=false;delete document.querySelector('.rig').dataset.radio;
   stopRadio();camMarkFn();fitKeys();logx('已返回对讲待机','g');updateUI();
 }
-$('fnRadio').onclick=async()=>{if(!radioList.length)await loadRadio();openRadio();};
+$('fnRadio').onclick=async()=>{if(radioOpen){closeRadio();return;}
+  if(!radioList.length)await loadRadio();openRadio();};
 
 let tvList=[],tvFilter='全部',tvQuery='',tvCur=null,tvPlaying=false,tvHls=null,tvOpen=false,tvPausedByPtt=false;
 function tvVolume(){const v=Number(S().tvVolume);return isNaN(v)?80:Math.max(0,Math.min(100,v));}
@@ -113,7 +114,7 @@ function tvTryPlay(v){if(!v)return;
     logx('浏览器拦截自动播放有声视频 · 点「取消静音」即可出声','w');}});}
 function renderTVVol(){const r=$('tvVol'),val=$('tvVolVal'),m=$('tvMute'),n=tvVolume(),muted=!!S().tvMuted;
   if(r)r.value=n;if(val)val.textContent=n+'%'+(muted?' · 静音':'');
-  if(m){m.textContent=muted?'🔇 取消静音':'🔊 静音';m.classList.toggle('act',muted);}
+  if(m){m.innerHTML=iconize(esc(muted?'🔇 取消静音':'🔊 静音'));m.classList.toggle('act',muted);}
   tvApplyVolume();}
 function tvFullEl(){return $('tvPanel').classList.contains('tv-webfull');}
 function tvExitFull(){const el=$('tvPanel');
@@ -141,7 +142,7 @@ function stopTV(){const v=tvVid();if(v){try{v.pause();}catch(e){}
   tvPlaying=false;tvPausedByPtt=false;renderTVNow();updateUI();}
 function renderTVNow(){const n=$('tvNow'),f=$('tvOff'),p=$('tvPower');if(!n)return;
   const label=tvCur?(tvCur.name||'自定义直播源')+'  '+(tvCur.channel_label||''):'TV STANDBY';
-  n.textContent=tvPlaying?'▶ '+label:label;
+  n.innerHTML=iconize(esc(tvPlaying?'▶ '+label:label));
   if(f)f.textContent=tvPlaying?'':(tvCur?'已关机 · 点「开机」或播放键开机':'TV STANDBY · 点电源或播放键开机');
   if(p){p.textContent=tvPlaying?'关机':'开机';p.classList.toggle('act',!tvPlaying);}}
 function tvPower(){
@@ -233,4 +234,4 @@ $('tvSub').onclick=async()=>{const u=$('tvSubUrl').value.trim();
     addTVSource(n);}catch(e){logx('订阅地址拉取失败 · 信号弱或直播源暂不可达','e');}};
 $('tvClear').onclick=()=>{tvCustom=[];jsave('whatbb_tv_custom',tvCustom);flushRemote(false);
   logx('已清空本机导入频道','g');renderTVList();};
-$('fnTV').onclick=openTV;
+$('fnTV').onclick=()=>{if(tvOpen)closeTV();else openTV();};

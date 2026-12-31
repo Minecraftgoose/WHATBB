@@ -60,7 +60,7 @@ function buildSetPages(){
       setRow('本机 6 位号码','修改号码','<input class="fld2" id="cfgId" inputmode="numeric" maxlength="6">')+
       '<div class="setrow"><div class="tx">我的状态 · 台友可见'+
         '<span class="sb" id="statusNow">当前：未设置</span></div>'+
-        '<button class="bk" id="btnClearStatus" style="display:none"> · 清除</button></div>'+
+        '<button class="bk ico" id="btnClearStatus" title="清除状态" aria-label="清除状态" style="display:none">'+svgIco('clear')+'</button></div>'+
       '<div class="setchips" id="statusChips"></div>'+
       setRow('性别标识','不展示 / ♂ 男 / ♀ 女',
         setSeg('gender',[['HIDDEN','不展示'],['MALE','♂ 男'],['FEMALE','♀ 女']],S().gender))+
@@ -108,7 +108,8 @@ function buildSetPages(){
       setRow('定时','单次倒计时 · 点选即开启',
         setSeg('fmTimerKind',[['RADIO','启动 FM'],['OFF','定时关机']],S().fmTimerKind))+
       '<div class="setrow"><div class="tx">倒计时<span class="sb" id="fmTimerMin">30 分钟</span></div>'+
-        '<button class="bk" id="btnFmMinus">减少</button><button class="bk" id="btnFmPlus">增加</button></div>'+
+        '<button class="bk ico" id="btnFmMinus" title="减少分钟" aria-label="减少分钟">'+svgIco('minus')+'</button>'+
+        '<button class="bk ico" id="btnFmPlus" title="增加分钟" aria-label="增加分钟">'+svgIco('plus')+'</button></div>'+
       setRow('重复','',setSeg('fmTimerDay',[['TODAY','今天'],['TOMORROW','明天'],['DAILY','每天重复']],S().fmTimerDay))+
       '<p class="setstat" id="fmTimerState">未开启</p>'+
     '</div>'+
@@ -136,14 +137,14 @@ function buildSetPages(){
     '<div class="l2"><span>当前版本 __WHATBB_VERSION__</span><span class="beta">BETA</span></div>'+
     '<div class="l3"><span>WHAT BB 实验室</span><span>UHF·FM·BB</span></div></div>'+
     '<div class="setlist">'+setRow('检查更新','支持应用内一键检测并下载新版',
-      '<button class="bk" id="btnUpdate">检查更新</button>')+
+      '<button class="bk ico" id="btnUpdate" title="检查更新" aria-label="检查更新">'+svgIco('refresh')+'</button>')+
       '<div class="setrow" id="adminRow" style="display:none"><div class="tx">管理员模式已开启'+
         '<span class="sb" id="adminInfo">管理员改号</span></div>'+
         '<button class="bk" id="btnAdminChange">管理员改号</button>'+
-        '<button class="bk" id="btnAdminExit">退出管理</button></div>'+
+        '<button class="bk ico" id="btnAdminExit" title="退出管理" aria-label="退出管理">'+svgIco('exit')+'</button></div>'+
       '<div class="setrow"><div class="tx">电台直读上麦（511314）'+
         '<span class="sb" id="adminDirect">管理员直读上麦：关闭（正常点歌/互动）</span></div>'+
-        '<button class="bk" id="btnAdminDirect" style="display:none">直读开</button></div>'+
+        '<button class="bk ico" id="btnAdminDirect" title="直读开" aria-label="直读开" style="display:none">'+svgIco('mic')+'</button></div>'+
       '<p class="setstat" id="adminDirectTip" style="display:none">点此开启</p>'+
       '<div class="setrow"><div class="tx">WHAT BB 官网'+
         '<span class="sb">APP 备案号 · 皖ICP备14019639号-6A</span></div>'+
@@ -185,7 +186,7 @@ function buildSetPages(){
     '<p class="setstat">频道键按「已存台」顺序循环。</p>'+
     '<p class="setstat">电台界面仅用实体键发射。关闭映射或解除绑定后自动恢复。</p>'+
     '<p class="setstat">请先启用实体按键并绑定 PTT。</p>'));
-  $('setPages').innerHTML=P_.join('');
+  $('setPages').innerHTML=iconize(P_.join(''));
   logEl=$('log');
 }
 function showSetPage(id){
@@ -193,7 +194,6 @@ function showSetPage(id){
   $('setHome').classList.toggle('act',id==='HOME');
   [...$('setPages').children].forEach(p=>p.classList.toggle('act',p.dataset.page===id));
   $('setTitle').textContent=id==='HOME'?'设置':'WHAT BB   /   '+SET_TITLES[id];
-  $('btnSetBack').textContent=id==='HOME'?'返回':'返回';
   document.querySelector('.setbody').scrollTo(0,0);
   refreshSetValues();
 }
@@ -273,8 +273,8 @@ function statusTagColor(t){
 }
 function renderStatusChips(){
   const box=$('statusChips');if(!box)return;
-  box.innerHTML=STATUS_PRESETS.map(x=>'<button class="chip'+(x[1]?' wx':'')+
-    (S().statusTag===x[0]?' act':'')+'" data-st="'+x[0]+'">'+(x[1]||'')+x[0]+'</button>').join('');
+  box.innerHTML=iconize(STATUS_PRESETS.map(x=>'<button class="chip'+(x[1]?' wx':'')+
+    (S().statusTag===x[0]?' act':'')+'" data-st="'+x[0]+'">'+(x[1]||'')+x[0]+'</button>').join(''));
   [...box.querySelectorAll('[data-st]')].forEach(b=>b.onclick=()=>setPref('statusTag',b.dataset.st));
 }
 function renderFunSlots(){
@@ -299,7 +299,7 @@ function renderKeyMap(){
   [...el.querySelectorAll('[data-ks]')].forEach(b=>b.onclick=()=>{keyBindSlot=b.dataset.ks;renderKeyMap();});
 }
 function keyModal(html,detect,wait){
-  openModal('<h2>WHAT BB 按键检测 <button class="x" id="kdClose">关闭</button></h2>'+html,true);
+  openModal('<h2>WHAT BB 按键检测 <button class="x ico" id="kdClose" title="关闭" aria-label="关闭">'+svgIco('close')+'</button></h2>'+html,true);
   keyDetectOpen=!!detect;keyWaiting=!!wait;keyPending=null;
   const c=$('kdClose');if(c)c.onclick=()=>{keyDetectOpen=false;keyWaiting=false;closeModal();};
 }

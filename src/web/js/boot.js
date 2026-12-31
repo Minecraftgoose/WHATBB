@@ -282,6 +282,7 @@ async function boot(){
     updateUI();setTimeout(connect,120);
   }
   if(!hadConfig)flushRemote(true);
+  iconizeStatic();
   openPermDialog();
 }
 boot();

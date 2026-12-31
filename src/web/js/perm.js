@@ -61,7 +61,7 @@ async function pmGrantAll(){
   logx(n===4?'开机授权完成 · 麦克风 / 摄像头 / 通知 / 声音全部就绪':'开机授权完成 '+n+'/4','g');
 }
 function openPermDialog(){
-  openModal('<h2>开机授权 <button class="x" id="pmClose">稍后</button></h2>'+
+  openModal('<h2>开机授权 <button class="x ico" id="pmClose" title="稍后" aria-label="稍后">'+svgIco('close')+'</button></h2>'+
     '<div class="sub">每次打开都会检查 · 请在下方一次性允许所需权限</div>'+
     '<div class="perm-list">'+
       '<div class="perm-row"><span class="pm-t">麦克风 <span class="pm-s" id="pmMic">检查中</span></span>'+

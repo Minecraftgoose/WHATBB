@@ -31,6 +31,11 @@ const FLASHES=[['AUTO','⚡A 自动'],['ON','⚡ 强制'],['OFF','⚡× 关闭']
 const PAPERS=[['WHITE','经典白','#f4f1e8'],['CREAM','奶油','#efe1bf'],['BLACK','黑边','#20242a'],['SKY','天空蓝','#bcd6e6']];
 const SEALS=[['RED','朱红','#b73a2c'],['BLUE','深蓝','#2d4c86'],['BLACK','黑墨','#2b2723']];
 const STAMPS=[['OFF','不印日期'],['DATE','日期'],['DT','日期+时间'],['ID','日期+本机号']];
+let camLogText='',camLogCls='';
+function camLog(msg,cls){
+  camLogText=String(msg||'');camLogCls=cls||'';
+  const e=$('camLog');if(e){e.innerHTML=iconize(esc(camLogText));e.className='cam-log '+camLogCls;}
+}
 let camStream=null,camOpen=false,camBody='',camStock='',camFinish='BORDER',camFlash='AUTO',camStampMode='DATE',
 camPaper='WHITE',camSeal='RED',camTape='HOME',camMirror=0,camDotAdj=[0,0],camView='shelf',
 camRoll=null,camPapers=null,camClips=null,camDevTimer=null,camRaf=0,camRec=null,camRecChunks=[],camRecAt=0,
@@ -286,7 +291,9 @@ function camRollShot(){
   logx('已拍 '+(r.frames.length+1)+' 张 · 拨动过片拨杆 → '+(r.frames.length+1),'g');camRender();
 }
 function camAdvance(){
-  const r=camRoll;if(r.phase!=='LOADED'||r.wound)return;
+  const r=camRoll;
+  if(r.phase!=='LOADED'){logx('请先装入胶卷 · 点「装入胶卷」','w');camCue('locked');return;}
+  if(r.wound){logx('已经上弦，直接按快门拍照','w');return;}
   if(r.frames.length>=36){logx('胶卷已拍完 · 请转动倒片摇柄','w');return;}
   r.wound=true;r.exp=r.frames.length+1;camSaveState();camCue('advance');
   logx('已上弦，可以按快门了','g');camRender();
@@ -316,10 +323,10 @@ function camDevelop(){
       camRoll.dev++;
       if(!camRoll.frames.length){
         clearInterval(camDevTimer);camDevTimer=null;
-        camContactSheet();
+        const n=camRoll.dev||0;camContactSheet();
         camRoll.phase='NO_FILM';camRoll.frames=[];camRoll.dev=0;camRoll.exp=0;camRoll.wound=false;
         camRoll.rollNo=(camRoll.rollNo||1)+1;camSaveState();
-        logx(camRoll.dev+' 张已全部冲好，存入相册柜与系统相册 · 接触印样已保存','g');
+        logx(n+' 张已全部冲好，存入相册柜与系统相册 · 接触印样已保存','g');
         camRender();
       }
     };
@@ -518,7 +525,9 @@ function camRender(){
       '<div class="rd-tip">读取磁带 … · 快退 / 快进 5 秒，长按连续</div></div>';
   }
   if($('camPen')||$('clipVideo'))closeModal();
-  $('camPanel').innerHTML=h;camOpen=true;
+  $('camPanel').innerHTML=iconize(h+'<div class="cam-log '+camLogCls+'" id="camLog">'+
+    esc(camLogText||'相机柜就绪 · 选一台相机进入机身，操作反馈会显示在这里')+'</div>');
+  camOpen=true;
   document.querySelector('.rig').dataset.cam='on';
   camMarkFn();camBind();
   if(camView==='body'){camEnsureGL();camEnsurePreviewGL();camEnsureStream();camLoop();camUpdateHud();
@@ -592,9 +601,9 @@ function camUpdateHud(){
   if(camBody==='VHS')t='VHS-C  ·  '+tapeById(camTape).label+'<br>'+(camRec&&camRec.state==='recording'?'● REC':'SP  /  Hi-Fi');
   if(camBody==='FILM35'){const q=camRoll;t+='<br>'+(q.phase==='NO_FILM'?'空 · 点此装片':q.phase==='REWOUND'?'已倒片 · 送洗':'EXP '+q.frames.length+'/36'+(q.wound?' · 已上弦':' · 请先拨动过片拨杆'));}
   if(camBody==='INSTANT')t+='<br>相纸仓 '+camPapers.left+'/10  ·  '+(PAPERS.find(q=>q[0]===camPaper)||PAPERS[0])[1];
-  el.innerHTML=t;
+  el.innerHTML=iconize(t);
   const info=$('camInfo'),state=$('camState'),cnt=$('camCount');
-  if(state)state.textContent=(camStream?'● 相机就绪':'○ 未授予相机权限：仍可在相册柜导入照片冲印');
+  if(state)state.innerHTML=iconize(esc(camStream?'● 相机就绪':'○ 未授予相机权限：仍可在相册柜导入照片冲印'));
   if(cnt)cnt.textContent='NO. '+String(photos.length+1).padStart(4,'0');
   if(info)info.textContent=camBody==='FILM35'?'顺时针转动倒片摇柄约 3 圈 · 送进暗房冲洗：每张单独出片，并印一张整卷接触印样。'
     :camBody==='INSTANT'?'↑ 上滑抽出 · 轻触收进相纸堆 · 摇一摇加速显影':
@@ -612,10 +621,14 @@ function camBind(){
     camBody=e.dataset.body;camView='body';camBoot=0;
     const f=FILM_STOCKS.find(q=>q.body===camBody);if(f)camStock=f.id;
     camCue('powerOn');camRender();});
-  document.querySelectorAll('[data-stock]').forEach(e=>e.onclick=()=>{camStock=e.dataset.stock;camCue('menuTick');camRender();});
-  document.querySelectorAll('[data-flash]').forEach(e=>e.onclick=()=>{camFlash=e.dataset.flash;camCue('menuTick');camRender();});
-  document.querySelectorAll('[data-fin]').forEach(e=>e.onclick=()=>{camFinish=e.dataset.fin;camCue('menuTick');camRender();});
-  document.querySelectorAll('[data-tape]').forEach(e=>e.onclick=()=>{camTape=e.dataset.tape;camCue('menuTick');camRender();});
+  document.querySelectorAll('[data-stock]').forEach(e=>e.onclick=()=>{camStock=e.dataset.stock;camCue('menuTick');
+    logx('胶片已换 · '+stockById(camStock).code+' '+stockById(camStock).name,'g');camRender();});
+  document.querySelectorAll('[data-flash]').forEach(e=>e.onclick=()=>{camFlash=e.dataset.flash;camCue('menuTick');
+    logx('闪光模式 · '+(FLASHES.find(q=>q[0]===camFlash)||['',''])[1],'g');camRender();});
+  document.querySelectorAll('[data-fin]').forEach(e=>e.onclick=()=>{camFinish=e.dataset.fin;camCue('menuTick');
+    logx('出片样式 · '+(FINISH_NAMES[camFinish]||camFinish),'g');camRender();});
+  document.querySelectorAll('[data-tape]').forEach(e=>e.onclick=()=>{camTape=e.dataset.tape;camCue('menuTick');
+    logx('磁带已换 · '+tapeById(camTape).label,'g');camRender();});
   const ss=$('camStampSel');if(ss)ss.onchange=()=>{camStampMode=ss.value;camRender();};
   const ps=$('camPaperSel');if(ps)ps.onchange=()=>{camPaper=ps.value;camRender();};
   const sl=$('camLight');if(sl)sl.oninput=()=>{camDotAdj[0]=Number(sl.value)/10;camUpdateHud();};
@@ -733,12 +746,13 @@ function openCamera(){
   document.querySelector('.rig').dataset.cam='on';
   camMarkFn();camRender();
   logx('WHAT BB 相机柜 · 四台相机，一台录像机','g');}
-$('fnCamera').onclick=openCamera;
+$('fnCamera').onclick=()=>{if(camOpen)closeCamera();else openCamera();};
 document.querySelector('.toolbar').addEventListener('click',e=>{
   const b=e.target.closest('.fn');if(!b)return;
   if(b.id==='fnTV'){if(camOpen)closeCamera();if(radioOpen)closeRadio();return;}
   if(b.id==='fnCamera'){if(tvOpen)closeTV();if(radioOpen)closeRadio();return;}
   if(b.id==='fnRadio'){if(camOpen)closeCamera();if(tvOpen)closeTV();return;}
+  if(b.id==='fnInbox'||b.id==='fnCompose')return;
   if(camOpen)closeCamera();
   if(tvOpen)closeTV();
   if(radioOpen)closeRadio();
@@ -747,7 +761,7 @@ document.querySelector('.toolbar').addEventListener('click',e=>{
 
 function openContactEdit(id,isCh){
   const c=contacts.find(x=>x.id===id&&x.isChannel===isCh)||{id,name:''};
-  openModal('<h2>'+(isCh?'存储常用多人频道':'保存常用对讲号码')+' <button class="x" id="ceClose">取消</button></h2>'+
+  openModal('<h2>'+(isCh?'存储常用多人频道':'保存常用对讲号码')+' <button class="x ico" id="ceClose" title="取消" aria-label="取消">'+svgIco('close')+'</button></h2>'+
     '<div class="sub">'+(isCh?'频道号：CH ':'个人号码：')+esc(id)+'</div>'+
     '<label class="mlabel">'+(isCh?'频道名称 (如：车队 / 家庭 / 骑行)':'备注名称 (如：队友 / 老婆)')+'</label>'+
     '<input class="minput" id="ceName" maxlength="20" value="'+esc(c.name)+'" placeholder="'+(isCh?'频道名称 (如：车队 / 家庭 / 骑行)':'备注名称 (如：队友 / 老婆)')+'">'+

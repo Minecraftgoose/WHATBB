@@ -33,6 +33,70 @@ if(!cfg.id)cfg.id=String(100000+Math.floor(Math.random()*899999));
 const saveCfg=()=>jsave(P.cfg,cfg,true);
 if(typeof cfg.url==='string'&&cfg.url.indexOf('yuyi.janson.work')>=0){cfg.url=cfg.url.split('yuyi.janson.work').join('whatbb.live');saveCfg();}
 const $=id=>document.getElementById(id);
+const ICO_PATHS={
+  back:'<path d="M15 18l-6-6 6-6"/>',
+  close:'<path d="M18 6L6 18M6 6l12 12"/>',
+  clear:'<path d="M18 6L6 18M6 6l12 12"/>',
+  minus:'<path d="M5 12h14"/>',
+  plus:'<path d="M5 12h14M12 5v14"/>',
+  mic:'<rect x="9" y="2" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4"/>',
+  refresh:'<path d="M20.5 11a8.5 8.5 0 1 0-2.2 6"/><path d="M20.5 4v7h-7"/>',
+  power:'<path d="M12 3v9"/><path d="M18.4 6.6a9 9 0 1 1-12.8 0"/>',
+  trash:'<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>',
+  check:'<path d="M4 12l5 5L20 6"/>',
+  exit:'<path d="M10 4H5v16h5"/><path d="M14 8l4 4-4 4M8 12h10"/>',
+  radiation:'<circle cx="12" cy="12" r="2.2"/><path d="M12 2.5a9.5 9.5 0 0 1 8.2 4.8l-7 4.1M12 21.5A9.5 9.5 0 0 1 3.8 16.7l7-4.1M20.2 16.7A9.5 9.5 0 0 1 12 21.5"/><path d="M3.8 7.3A9.5 9.5 0 0 1 12 2.5"/>',
+  play:'<path d="M7 4l13 8-13 8z"/>',
+  prev:'<path d="M17 4L6 12l11 8z"/>',
+  stop:'<rect x="5" y="5" width="14" height="14" rx="1" fill="currentColor" stroke="none"/>',
+  mute:'<path d="M11 5L6 9H3v6h3l5 4z"/><path d="M17 9l4 6M21 9l-4 6"/>',
+  volume:'<path d="M11 5L6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18 6a8.5 8.5 0 0 1 0 12"/>',
+  mail:'<rect x="3" y="6" width="18" height="12" rx="2"/><path d="M3 8l9 6 9-6"/>',
+  flash:'<path d="M13 2L5 13h6l-1 9 8-11h-6z"/>',
+  snow:'<path d="M12 2v20M4 6l16 12M20 6L4 18"/>',
+  umbrella:'<path d="M12 3a9 9 0 0 1 9 9H3a9 9 0 0 1 9-9z"/><path d="M12 12v7a2 2 0 0 0 4 0"/>',
+  sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5L19 19M19 5l-1.5 1.5M6.5 17.5L5 19"/>',
+  hand:'<path d="M8 13V6a1.5 1.5 0 0 1 3 0v5-6a1.5 1.5 0 0 1 3 0v7-4a1.5 1.5 0 0 1 3 0v5-2a1.5 1.5 0 0 1 3 0v4a6 6 0 0 1-6 6h-1a6 6 0 0 1-6-6v-2"/>',
+  pen:'<path d="M4 20l4-1 11-11-3-3L5 16z"/><path d="M14 6l3 3"/>',
+  star:'<path d="M12 3l2.8 5.7 6.2.9-4.5 4.4 1 6.2-5.5-2.9-5.5 2.9 1-6.2L3 9.6l6.2-.9z"/>',
+  dot:'<circle cx="12" cy="12" r="5" fill="currentColor" stroke="none"/>',
+  circle:'<circle cx="12" cy="12" r="7"/>',
+  busy:'<path d="M12 2l10 10-10 10L2 12z"/><circle cx="12" cy="12" r="2"/>',
+  half:'<circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor" stroke="none"/>',
+  up:'<path d="M12 20V4M6 10l6-6 6 6"/>',
+  down:'<path d="M12 4v16M6 14l6 6 6-6"/>',
+  right:'<path d="M4 12h16M14 6l6 6-6 6"/>',
+  ccd:'<rect x="3" y="6" width="18" height="13" rx="2"/><circle cx="12" cy="12.5" r="3.5"/><path d="M7 6l1-2h8l1 2"/>',
+  rangefinder:'<rect x="3" y="7" width="18" height="11" rx="2"/><circle cx="9" cy="12.5" r="2.5"/><circle cx="16" cy="12" r="1.5"/>',
+  instant:'<rect x="5" y="4" width="14" height="16" rx="1"/><rect x="7" y="7" width="10" height="9"/>',
+  dotcam:'<rect x="4" y="6" width="16" height="12" rx="1"/><path d="M7 10h10M7 14h10"/>',
+  vhs:'<rect x="2" y="7" width="20" height="11" rx="2"/><circle cx="8" cy="12.5" r="2"/><circle cx="16" cy="12.5" r="2"/>'
+};
+const ICON_CHARS={
+  '☢':'radiation','▶':'play','◀':'prev','■':'stop','🔇':'mute','🔊':'volume','✉':'mail',
+  '⚡':'flash','❄':'snow','☂':'umbrella','☀':'sun','✋':'hand','✍':'pen','★':'star',
+  '✓':'check','●':'dot','○':'circle','◈':'busy','◐':'half','↑':'up','↓':'down','→':'right',
+  '▣':'ccd','◎':'rangefinder','▤':'instant','▦':'dotcam','▷':'vhs'
+};
+function svgIco(name){
+  return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" '+
+    'stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+(ICO_PATHS[name]||'')+'</svg>';
+}
+function ico(name){
+  return '<svg class="isvg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" '+
+    'stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+(ICO_PATHS[name]||'')+'</svg>';
+}
+const ICON_RE=/[☢▶◀■🔇🔊✉⚡❄☂☀✋✍★✓●○◈◐↑↓→▣◎▤▦▷]/gu;
+const iconize=s=>String(s==null?'':s).replace(ICON_RE,c=>ico(ICON_CHARS[c]));
+function iconizeStatic(root){
+  const w=document.createTreeWalker(root||document.body,NodeFilter.SHOW_TEXT);
+  const ns=[];while(w.nextNode())ns.push(w.currentNode);
+  ns.forEach(n=>{
+    if(!n.nodeValue||!n.nodeValue.match(ICON_RE))return;
+    const s=document.createElement('span');s.innerHTML=iconize(esc(n.nodeValue));
+    n.replaceWith(...s.childNodes);
+  });
+}
 
 let remoteOK=false,pushTimer=null,pushCfg=false;
 function snapConfig(){const o=Object.assign({},cfg);delete o.url;return o;}
@@ -173,8 +237,9 @@ const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;'
 function logx(msg,cls=''){
   if(!logEl)logEl=$('log');if(!logEl)return;
   const d=document.createElement('div');
-  d.innerHTML='<span class="t">'+new Date().toLocaleTimeString('zh-CN',{hour12:false})+'</span><span class="'+cls+'">'+esc(msg)+'</span>';
+  d.innerHTML='<span class="t">'+new Date().toLocaleTimeString('zh-CN',{hour12:false})+'</span><span class="'+cls+'">'+iconize(esc(msg))+'</span>';
   logEl.prepend(d);while(logEl.children.length>60)logEl.lastChild.remove();
+  if(typeof camLog==='function')camLog(msg,cls);
 }
 const unreadCount=()=>pagerMessages.filter(m=>m.isIncoming&&!m.isRead).length;
 const contactName=id=>{const c=contacts.find(x=>x.id===id);return c&&c.name?c.name:'';};
@@ -188,6 +253,11 @@ function targetInfo(){
   }
   if(/^\d{6}$/.test(t))return{kind:'single',label:'单呼 '+t,value:t};
   return{kind:'',label:'',value:t};
+}
+
+function fmtMain(ti){
+  const v=ti.value||'------';
+  return ti.kind==='channel'?'CH '+v:ti.kind==='single'?v.replace(/(\d{3})(\d{3})/,'$1 $2'):v;
 }
 
 function setPower(p){
@@ -225,13 +295,11 @@ function updateUI(){
   $('stMyId').textContent=cfg.id||'------';
   $('stOnline').textContent='在线 '+(onlineCount==null?'--':onlineCount)+(myRegion?' · '+myRegion:'');
   let main,sub,foot;
-  if(state==='TX'){main=ti.value||'------';sub='正在发射 · 松开 PTT 结束';foot='REAL-TIME TRANSMITTING';}
-  else if(state==='RX'){main=ti.value||'------';sub='正在接收 · 等待对方松麦';foot='AUTO PLAYBACK ACTIVE';}
-  else if(state==='WAIT'){main=ti.value||'------';sub='正在呼叫 · 等待接通';foot='HOLD TO TALK · 按住即讲';}
+  if(state==='TX'){main=fmtMain(ti);sub='正在发射 · 松开 PTT 结束';foot='REAL-TIME TRANSMITTING';}
+  else if(state==='RX'){main=fmtMain(ti);sub='正在接收 · 等待对方松麦';foot='AUTO PLAYBACK ACTIVE';}
+  else if(state==='WAIT'){main=fmtMain(ti);sub='正在呼叫 · 等待接通';foot='HOLD TO TALK · 按住即讲';}
   else if(p==='off'){main='--- ---';sub='拨动顶部开关开机进入待机';foot='请打开顶部电源';}
   else if(!connected){main='--- ---';sub='正在连接中转服务器';foot='等待连接';}
-  else if(un){main=ti.value?ti.value.replace(/(\d{3})(\d{3})/,'$1 $2'):'--- ---';
-    sub=un===1?'您有一条消息待查看':'您有 '+un+' 条消息待查看';foot='点击查看 ▶';}
   else if(!ti.kind){
 
     const cap=mode==='channel'?4:6;
@@ -242,7 +310,7 @@ function updateUI(){
       : (mode==='channel'?'输入 4 位公频或 5 位专频':'输入 6 位对讲呼号');
     foot=buffer.length?'继续拨号 · 输满后按住 PTT':'准备就绪 · 输入6位号按住即讲';
   } else {
-    main=ti.kind==='channel'?('CH '+ti.value):ti.value.replace(/(\d{3})(\d{3})/,'$1 $2');
+    main=fmtMain(ti);
     const st=peerStatuses[ti.value];
     sub=ti.kind==='channel'?'已加入 · 按住 PTT 群讲'
       :st==='offline'?'对方离线 · 可发送 BB'
@@ -265,6 +333,7 @@ function updateUI(){
     sub='电台收听中 · '+(radioCur?radioCur.name:'自定义源');
     foot='FM RADIO · 点「电台」切台，按住 PTT 自动让路';
   }
+  if(un&&p!=='off'&&state==='IDLE'&&connected)foot=un+' 条未读 · '+foot;
   $('stSub').textContent=sub;$('stFoot').textContent=foot;
   $('footMode').textContent=ti.kind==='channel'?'MULTI-USER CHANNEL':'DIRECT · 1V1';
   document.querySelectorAll('.lcd-mode .seg').forEach(b=>b.classList.toggle('act',b.dataset.mode===mode));
@@ -328,7 +397,7 @@ function openChannelJoinAuth(ch,detail){
   if(!ch)return;
   const d=detail||{},mine=chMine(ch);
   const wrong=!!d.wrong_passcode;
-  openModal('<h2>加入专属频道 · CH '+esc(ch)+' <button class="x" id="cjClose">关闭</button></h2>'+
+  openModal('<h2>加入专属频道 · CH '+esc(ch)+' <button class="x ico" id="cjClose" title="关闭" aria-label="关闭">'+svgIco('close')+'</button></h2>'+
     '<div class="mstate">'+(wrong?'口令错误 · 输入正确口令可直接加入频道':'已启用口令进入，请填写口令')+'</div>'+
     '<input class="minput" id="cjPass" maxlength="16" placeholder="输入进入口令" value="'+esc(chPasscode)+'">'+
     '<div class="mstate" id="cjState">输入正确口令可直接加入频道</div>'+
@@ -362,7 +431,7 @@ function openChannelEdit(ch){
   const mine=chMine(ch),edit=!!mine;
   const req=chRequests.filter(x=>x.channel===ch);
   openModal('<h2>'+(edit?'编辑 5 位频道 · CH '+esc(ch):'创建 5 位专属频道')+
-    ' <button class="x" id="cmClose">关闭</button></h2>'+
+    ' <button class="x ico" id="cmClose" title="关闭" aria-label="关闭">'+svgIco('close')+'</button></h2>'+
     '<label class="mlabel">5 位频道号</label>'+
     '<input class="minput" id="cmCh" inputmode="numeric" maxlength="5" placeholder="请输入 5 位频道号" value="'+esc(ch)+'"'+(edit?' readonly':'')+'>'+
     '<label class="mlabel">频道名称</label>'+
@@ -490,7 +559,7 @@ function handleJson(o){
       pagerMessages.unshift(msg);jsave(P.pager,pagerMessages);
       recordHistory(isBc?'系统广播':from,!!o.channel);
       logx(isBc?'✉ 系统广播 · '+text.slice(0,40):'✉ BB 传呼 · 来自 '+from+'：'+text.slice(0,40),'g');
-      pagerAlert(from,text,isBc);updateUI();if(deckView==='bank')renderBank();break;}
+      pagerAlert(from,text,isBc);updateUI();if(deckView==='bank')renderBank();refreshInboxLive();break;}
     case 'pager_sent':{
       const mid=o.msg_id||'',pend=pendingOutgoingPagers[mid]||{};
       delete pendingOutgoingPagers[mid];
@@ -506,7 +575,7 @@ function handleJson(o){
       logx(isCh?'✉ 频道 '+target+' 群传呼已送达 '+cnt+' 人'
         :via?'✉ 已委托 007 寻呼员离线转达 → '+target
         :'✉ BB 传呼已送达 '+target,'g');sfxTone('sent');
-      updateUI();if(deckView==='bank')renderBank();break;}
+      updateUI();if(deckView==='bank')renderBank();refreshInboxLive();break;}
     case 'pager_rejected':{
       const reasons={invalid_channel:'请输入完整的 4 位频道号',invalid_id:'请输入完整的 6 位数字号码',
         admin_rate_limited:'管理员验证过于频繁，请稍后再试',
@@ -669,7 +738,7 @@ function handleJson(o){
       pagerMessages.unshift(msg);jsave(P.pager,pagerMessages);
       recordHistory('系统广播',false);
       logx('✉ 系统广播 · '+text.slice(0,40),'g');
-      pagerAlert('ADMIN',text,true);updateUI();if(deckView==='bank')renderBank();break;}
+      pagerAlert('ADMIN',text,true);updateUI();if(deckView==='bank')renderBank();refreshInboxLive();break;}
     default:break;
   }
 }

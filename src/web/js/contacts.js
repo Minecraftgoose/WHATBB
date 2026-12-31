@@ -59,7 +59,7 @@ function renderBank(){
       :'<div class="bank-empty">暂无公开 5 位专属频道</div>';
     footText='专频·5位';
   }
-  list.innerHTML=html;foot.textContent=footText;
+  list.innerHTML=iconize(html);foot.textContent=footText;
   [...list.querySelectorAll('.tile')].forEach(el=>{
     const id=el.dataset.id;
     el.onclick=e=>{
@@ -85,7 +85,7 @@ $('fnContacts').onclick=()=>{if(deckView==='bank'&&!isPlazaTab())showDeck('keypa
 $('fnPlaza').onclick=()=>{if(deckView==='bank'&&isPlazaTab())showDeck('keypad');
   else{showDeck('bank','plaza');send({type:'query_plaza'});}};
 
-function openModal(html,dark){const m=$('modal');m.className='modal'+(dark?' dark':'')+' open';m.innerHTML=html;
+function openModal(html,dark){const m=$('modal');m.className='modal'+(dark?' dark':'')+' open';m.innerHTML=iconize(html);
   keyDetectOpen=false;keyWaiting=false;keyPending=null;
   $('mask').classList.add('open');}
 function closeModal(){$('modal').classList.remove('open');$('mask').classList.remove('open');
