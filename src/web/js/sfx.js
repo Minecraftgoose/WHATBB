@@ -136,7 +136,7 @@ function sendSfxTail(tone){
   if(tone!=='MOTOROLA_MDC')return;
   const pcm=sfxMdcTail(cfg.id);encIndex=0;
   for(let i=0;i+FRAME<=pcm.length;i+=FRAME){
-    try{ws.send(ADPCM.encode(pcm.slice(i,i+FRAME)));}catch(e){}
+    sendRawBin(ADPCM.encode(pcm.slice(i,i+FRAME)),'收麦尾音');
   }
 }
 

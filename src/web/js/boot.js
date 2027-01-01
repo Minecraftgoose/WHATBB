@@ -130,6 +130,7 @@ $('btnSave').onclick=()=>{
     if(connected)forceReconnect();
   }
 };
+$('btnDeviceManage').onclick=()=>{closeDrawer();devOpen();};
 $('btnConn').onclick=()=>{readForm();manualClose=false;if(ws){try{ws.close();}catch(e){}}
   ws=null;connected=false;connect();};
 $('btnDisc').onclick=disconnect;
@@ -258,11 +259,25 @@ function fitKeys(){
 }
 window.addEventListener('resize',()=>requestAnimationFrame(fitKeys));
 window.addEventListener('orientationchange',()=>requestAnimationFrame(fitKeys));
+(function viewportFit(){
+  const apply=()=>{
+    const vv=window.visualViewport;
+    const h=vv?vv.height:window.innerHeight;
+    document.documentElement.style.setProperty('--vvh',h+'px');
+  };
+  apply();
+  window.addEventListener('resize',apply);
+  if(window.visualViewport){window.visualViewport.addEventListener('resize',apply);
+    window.visualViewport.addEventListener('scroll',apply);}
+})();
 
 async function boot(){
   const hadConfig=await pullRemote();
   if(!cfg.token)cfg.token=rnd(8);
-  if(!cfg.id)cfg.id=String(100000+Math.floor(Math.random()*899999));
+  if(!cfg.installationKey)cfg.installationKey=rnd(8);
+  if(!cfg.loginDone){
+    cfg.id='';cfg.freshInstall=true;firstLoginPending=true;
+  }else if(!cfg.id)cfg.id=newLocalId();
   mode=cfg.dialMode==='channel'?'channel':'direct';
   buffer=String(cfg.target||'');
   if(mode==='channel'&&!/^\d{4,5}$/.test(buffer))buffer='';
@@ -281,8 +296,9 @@ async function boot(){
     $('pwr').dataset.p='on';[...$('pwr').querySelectorAll('.lbl')].forEach(e=>e.classList.toggle('act',e.dataset.v==='on'));
     updateUI();setTimeout(connect,120);
   }
-  if(!hadConfig)flushRemote(true);
+  if(!hadConfig||firstLoginPending)flushRemote(true);
   iconizeStatic();
-  openPermDialog();
+  if(firstLoginPending)openFirstLogin();
+  else openPermDialog();
 }
 boot();

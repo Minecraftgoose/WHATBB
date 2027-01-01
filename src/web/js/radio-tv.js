@@ -3,7 +3,17 @@ let radioList=[],radioFilter='推荐',radioQuery='',radioCur=null,radioPlaying=f
 const radioTags=['推荐','全部','新闻综合','交通生活','音乐文艺','电视伴音','有声专题','自然氛围','音乐情感'];
 const radioFallback=[{id:'whatbb_official_radio',freq:99.9,freq_display:'WHAT BB',name:'WHAT BB官方电台',tag:'音乐情感',url:'https://whatbb.live/whatbb/radio/live.mp3',recommended:true}];
 async function loadRadio(){try{const r=await fetch('/api/radio');radioList=await r.json();}catch(e){radioList=radioFallback;}
-  if(!Array.isArray(radioList)||!radioList.length)radioList=radioFallback;}
+  if(!Array.isArray(radioList)||!radioList.length)radioList=radioFallback;
+  radioMergeCustom();}
+function radioMergeCustom(){
+  const custom=Array.isArray(S().radioStations)?S().radioStations:[];
+  const seen=new Set(radioList.map(x=>x.id));
+  radioList=radioList.filter(x=>!String(x.id).startsWith('user_'));
+  for(const x of custom){const id='user_'+(x.id||String(x.url).length+'_'+custom.indexOf(x));
+    if(seen.has(id))continue;seen.add(id);
+    radioList.push({id,name:x.name||'自定义电台',url:x.url,freq_display:x.freq_display||'USER',
+      tag:x.tag||'自定义',recommended:true});}
+}
 function radioFiltered(){
   const q=radioQuery.trim().toLowerCase();
   return radioList.filter(x=>{
@@ -91,6 +101,8 @@ function openRadio(){
     playRadio({id:'custom',name:'自定义源',freq_display:'USER',tag:'自定义',url:u});
   };
   $('rdClearCustom').onclick=()=>{setPref('radioCustom','');$('rdCustom').value='';};
+  $('rdAdd').onclick=openRadioAdd;
+  $('rdImport').onclick=openRadioImport;
   $('rdCount').textContent=radioList.length||615;
   renderRadioNow();renderRadioList();
   logx('FM 网络收音机 · 615 个秒开电台','g');
@@ -98,6 +110,73 @@ function openRadio(){
 function closeRadio(){
   radioOpen=false;delete document.querySelector('.rig').dataset.radio;
   stopRadio();camMarkFn();fitKeys();logx('已返回对讲待机','g');updateUI();
+}
+function radioSaveCustom(items){
+  if(!items.length){logx('未识别到有效的 http:// 或 https:// 电台源','w');return 0;}
+  const arr=Array.isArray(S().radioStations)?S().radioStations:[];
+  let n=0;
+  for(const x of items){if(arr.some(c=>c.url===x.url))continue;
+    arr.push({id:String(Date.now())+'_'+arr.length,name:x.name||'自定义电台',
+      url:x.url,freq_display:x.freq_display||'USER',tag:x.tag||'自定义'});n++;}
+  setPref('radioStations',arr);saveCfg();radioMergeCustom();renderRadioList();
+  $('rdCount').textContent=radioList.length||615;
+  logx(n?'已添加 '+n+' 个自定义电台':'这些电台源已经存在，未重复添加','g');
+  return n;
+}
+function parseRadioSource(text){
+  const out=[],lines=String(text||'').split(/\r?\n/);let name='';
+  for(const raw of lines){const ln=raw.trim();if(!ln)continue;
+    if(ln.startsWith('#EXTINF')){const m=ln.match(/tvg-name="([^"]+)"/)||ln.match(/,(.+)$/);
+      name=m?(m[1]||'').trim():'';continue;}
+    if(ln.startsWith('#'))continue;
+    if(/^https?:\/\//i.test(ln)){out.push({name:name||('自定义电台 '+(out.length+1)),url:ln});name='';}
+    else if(ln.includes(',')&&/^https?:\/\//i.test(ln.split(',').pop().trim())){
+      const p=ln.split(',');out.push({name:p[0].trim()||('自定义电台 '+(out.length+1)),
+        url:p.slice(1).join(',').trim()});}}
+  return out;
+}
+function openRadioAdd(){
+  openModal('<h2>添加自定义电台 <button class="x ico" id="raClose" title="取消" aria-label="取消">'+svgIco('close')+'</button></h2>'+
+    '<div class="sub">FM RADIO   /   单个添加</div>'+
+    '<label class="mlabel">电台名称</label><input class="minput" id="raName" placeholder="电台名称">'+
+    '<label class="mlabel">电台流地址 (http:// 或 https://)</label><input class="minput" id="raUrl" placeholder="https://...">'+
+    '<label class="mlabel">频率 MHz（选填，如 97.5）</label><input class="minput" id="raFreq" placeholder="选填">'+
+    '<div class="mstate" id="raState">添加后会出现在选台列表，可用搜索框按台名找到。</div>'+
+    '<div class="mrow"><button class="mbtn act" id="raSave">添加</button>'+
+      '<button class="mbtn" id="raCancel">取消</button></div>',true);
+  $('raClose').onclick=$('raCancel').onclick=closeModal;
+  $('raSave').onclick=()=>{
+    const name=$('raName').value.trim(),url=$('raUrl').value.trim(),freq=$('raFreq').value.trim();
+    if(!/^https?:\/\//i.test(url)){$('raState').textContent='请输入有效的 http:// 或 https:// 电台流地址';return;}
+    radioSaveCustom([{name:name||'自定义电台',url,freq_display:freq||'USER',tag:'自定义'}]);
+    closeModal();};
+}
+function openRadioImport(){
+  openModal('<h2>批量导入电台 <button class="x ico" id="riClose" title="取消" aria-label="取消">'+svgIco('close')+'</button></h2>'+
+    '<div class="sub">FM RADIO   /   拉取后自动解析所有直播流</div>'+
+    '<label class="mlabel">在此粘贴 M3U / TXT / 名称,地址</label>'+
+    '<textarea class="minput" id="riText" placeholder="支持格式示例：&#10;北京音乐,https://xxx/fm974.m3u8&#10;#EXTINF:-1,爵士台&#10;http://.../jazz.mp3"></textarea>'+
+    '<div class="mstate">支持格式示例：北京音乐,https://xxx/fm974.m3u8 / #EXTINF:-1,爵士台 + 下一行直链</div>'+
+    '<label class="mlabel">输入远程 M3U / TXT 订阅地址（选填）</label>'+
+    '<input class="minput" id="riSub" placeholder="https://.../list.m3u">'+
+    '<div class="mstate" id="riState">导入不会关闭收音机面板，已有源不会重复添加。</div>'+
+    '<div class="mrow"><button class="mbtn act" id="riParse">解析并导入</button>'+
+      '<button class="mbtn" id="riFetch">从订阅地址拉取</button>'+
+      '<button class="mbtn" id="riClear">清空本机导入电台</button>'+
+      '<button class="mbtn" id="riCancel">取消</button></div>',true);
+  $('riClose').onclick=$('riCancel').onclick=closeModal;
+  $('riParse').onclick=()=>{const n=radioSaveCustom(parseRadioSource($('riText').value));
+    $('riState').textContent=n?'已导入 '+n+' 个电台，返回列表即可选台':'未识别到有效电台源，检查格式后重试';};
+  $('riFetch').onclick=async()=>{
+    const u=$('riSub').value.trim();
+    if(!/^https?:\/\//i.test(u)){$('riState').textContent='请输入合法的 http:// 或 https:// 订阅地址';return;}
+    try{const r=await fetch(u);const t=await r.text();
+      const n=radioSaveCustom(parseRadioSource(t));
+      $('riState').textContent=n?'已从订阅地址导入 '+n+' 个电台':'未在订阅地址中解析出有效电台源';}
+    catch(e){$('riState').textContent='订阅地址拉取失败 · 信号弱或直播源暂不可达';}};
+  $('riClear').onclick=()=>{setPref('radioStations',[]);saveCfg();radioMergeCustom();renderRadioList();
+    $('rdCount').textContent=radioList.length||615;
+    $('riState').textContent='已清空本机导入电台';logx('已清空本机导入电台','g');};
 }
 $('fnRadio').onclick=async()=>{if(radioOpen){closeRadio();return;}
   if(!radioList.length)await loadRadio();openRadio();};

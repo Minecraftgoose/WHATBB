@@ -12,7 +12,8 @@ const jsave=(k,v,isCfg)=>{jsaveRaw(k,v);schedulePush(!!isCfg);};
 let contacts=jload(P.contacts,[]), history=jload(P.history,[]), pagerMessages=jload(P.pager,[]);
 let tvCustom=jload('whatbb_tv_custom',[]), photos=jload('whatbb_photos',[]), filmShots=0;
 const defaults={url:'wss://whatbb.live/whatbb/ws',id:'',token:'',accessKey:'',mode:'on',
-                volume:90,auto:true,target:'',power:'on',dialMode:'direct'};
+                volume:90,auto:true,target:'',power:'on',dialMode:'direct',
+                loginDone:false,installationKey:'',profileUid:'',freshInstall:false};
 
 const setDefaults={effects:true,sfx:true,pttEndTone:'CLASSIC',voiceFilter:false,
   lcdTheme:'RETRO_GREEN',
@@ -29,7 +30,7 @@ cfg.settings=Object.assign({},setDefaults,cfg.settings||{});
 const S=()=>cfg.settings;
 function rnd(n){const a=new Uint8Array(n);crypto.getRandomValues(a);return [...a].map(x=>x.toString(16).padStart(2,'0')).join('');}
 if(!cfg.token)cfg.token=rnd(8);
-if(!cfg.id)cfg.id=String(100000+Math.floor(Math.random()*899999));
+if(!cfg.installationKey)cfg.installationKey=rnd(8);
 const saveCfg=()=>jsave(P.cfg,cfg,true);
 if(typeof cfg.url==='string'&&cfg.url.indexOf('yuyi.janson.work')>=0){cfg.url=cfg.url.split('yuyi.janson.work').join('whatbb.live');saveCfg();}
 const $=id=>document.getElementById(id);
@@ -106,7 +107,9 @@ function pushRemote(includeCfg){
     camRoll:camRoll||{},camPapers:camPapers||{},camTapes:camClips||[]};
   try{const b=JSON.stringify(body);
     fetch('/api/state',{method:'POST',headers:{'Content-Type':'application/json'},
-      body:b,keepalive:b.length<60000}).catch(()=>{});}catch(e){}
+      body:b,keepalive:b.length<60000}).catch(e=>{traceAdd('!','API_ERROR','/api/state POST '+String(e));
+        console.error('[WHATBB 本地状态保存失败]',e);});}catch(e){
+      traceAdd('!','API_ERROR','/api/state POST '+String(e));console.error('[WHATBB 本地状态保存失败]',e);}
 }
 function schedulePush(isCfg){if(!remoteOK)return;pushCfg=pushCfg||!!isCfg;
   clearTimeout(pushTimer);pushTimer=setTimeout(()=>{const c=pushCfg;pushCfg=false;pushRemote(c);},180);}
@@ -114,7 +117,8 @@ function flushRemote(includeCfg){clearTimeout(pushTimer);pushCfg=false;pushRemot
 async function pullRemote(){
   try{
     const r=await fetch('/api/state',{cache:'no-store'});
-    if(!r.ok)return;
+    if(!r.ok){traceAdd('!','API_ERROR','/api/state GET HTTP '+r.status);
+      console.error('[WHATBB 本地状态读取失败] HTTP',r.status);return;}
     const s=await r.json();remoteOK=true;
     const hadConfig=!!s.config;
     if(s.config){
@@ -124,6 +128,10 @@ async function pullRemote(){
         power:s.config.power||'on',target:s.config.target||'',
         dialMode:s.config.dial_mode||s.config.dialMode||cfg.dialMode||'direct',
         auto:!!s.config.auto,volume:s.config.volume||90,
+        loginDone:!!s.config.login_done,
+        installationKey:s.config.installation_key||cfg.installationKey||'',
+        profileUid:s.config.profile_uid||'',
+        freshInstall:!!s.config.fresh_install,
         settings:Object.assign({},setDefaults,cfg.settings||{},s.config.settings||{})});
     }
     if(Array.isArray(s.contacts))contacts=s.contacts;
@@ -142,7 +150,8 @@ async function pullRemote(){
     jsaveRaw('whatbb_cam_tapes',camClips||[]);
     if(s.configDir)$('cfgDirNote').textContent='配置目录：'+s.configDir;
     return hadConfig;
-  }catch(e){return false;}
+  }catch(e){traceAdd('!','API_ERROR','/api/state GET '+String(e));
+    console.error('[WHATBB 本地状态读取失败]',e);return false;}
 }
 
 function uuid(){return (crypto.randomUUID?crypto.randomUUID():
@@ -234,7 +243,23 @@ let pendingOutgoingPagers={};
 const dot=$('led'),bars=[...$('bars').children];let logEl=$('log');
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
+const TRACE_CAP=4000;
+const traceLog=[];
+function traceAdd(d,k,v){
+  const r={t:new Date().toISOString(),d,k,v:String(v)};
+  traceLog.push(r);if(traceLog.length>TRACE_CAP)traceLog.shift();
+  return r;
+}
+window.WHATBB_TRACE=traceLog;
+window.WHATBB_TRACE_TEXT=()=>traceLog.map(x=>x.t+' '+x.d+' '+x.k+' '+x.v).join('\n');
+console.log('%c[WHATBB 抓包已开启] 下行原始帧 / 上行帧 / 报错全部打印；导出完整会话：copy(WHATBB_TRACE_TEXT())','color:#b7ce8a;font-weight:bold');
+
 function logx(msg,cls=''){
+  if(cls==='e'||cls==='w'){
+    const s=String(msg);
+    traceAdd('!',cls==='e'?'ERROR':'WARN',s);
+    (cls==='e'?console.error:console.warn)('[WHATBB '+(cls==='e'?'错误':'警告')+']',s);
+  }
   if(!logEl)logEl=$('log');if(!logEl)return;
   const d=document.createElement('div');
   d.innerHTML='<span class="t">'+new Date().toLocaleTimeString('zh-CN',{hour12:false})+'</span><span class="'+cls+'">'+iconize(esc(msg))+'</span>';
@@ -243,7 +268,11 @@ function logx(msg,cls=''){
 }
 const unreadCount=()=>pagerMessages.filter(m=>m.isIncoming&&!m.isRead).length;
 const contactName=id=>{const c=contacts.find(x=>x.id===id);return c&&c.name?c.name:'';};
-const statusText=st=>({online:'● 在线',offline:'○ 离线',busy:'◈ 通话中',muted:'◐ 静音'}[st]||'· 查询中');
+const statusText=st=>({online:'● 在线',offline:'○ 离线',busy:'◈ 通话中',muted:'◐ 静音免打扰'}[st]||'· 查询中');
+const normStatus=v=>{
+  if(v&&typeof v==='object')return v.is_muted||v.muted?'muted':String(v.status||v.state||'online');
+  return v==null?'online':String(v);
+};
 function targetInfo(){
   const t=buffer;
 
@@ -339,6 +368,8 @@ function updateUI(){
   document.querySelectorAll('.lcd-mode .seg').forEach(b=>b.classList.toggle('act',b.dataset.mode===mode));
   $('btnSaveTarget').textContent=mode==='channel'?'存台':'存号';
   $('btnChannelManage').style.display=mode==='channel'?'':'none';
+  const ca=$('btnChannelAdmin');
+  if(ca)ca.style.display=(mode==='channel'&&joinedChannel&&chCanManage())?'':'none';
   const pt=$('ptt'),t=$('pttTitle'),u=$('pttSub');
   pt.disabled=!connected||state==='RX'||p==='off';
 
@@ -364,14 +395,50 @@ function flashSub(msg,ms=2400){
   flashSubTimer=setTimeout(()=>{if(el.textContent===msg)updateUI();},ms);
 }
 
-function send(o){if(ws&&ws.readyState===1){ws.send(JSON.stringify(o));return true;}return false;}
+function send(o){
+  const s=JSON.stringify(o);
+  if(ws&&ws.readyState===1){
+    ws.send(s);traceAdd('→','WS',s);
+    console.log('%c[WHATBB → 服务端原始]','color:#ffb27a;font-weight:bold',s);
+    return true;
+  }
+  traceAdd('!','SEND_DROP','未连接，上行被丢弃 '+s);
+  console.warn('[WHATBB 上行被丢弃 · 未连接]',s);
+  return false;
+}
+let txBinFrames=0,txBinBytes=0,txBinAt=0,txBinHead='';
+window.WHATBB_RAW_BIN=false;
+function sendRawBin(u,tag){
+  try{
+    ws.send(u);
+    txBinFrames++;txBinBytes+=u.length;
+    if(!txBinHead)txBinHead=rawHex(u,16);
+    if(window.WHATBB_RAW_BIN){console.log('[WHATBB → 二进制]',u.length,u);return;}
+    const now=Date.now();
+    if(now-txBinAt>=1000){
+      txBinAt=now;
+      if(txBinFrames)console.log('[WHATBB → 二进制汇总] '+txBinFrames+' 帧 / '+txBinBytes+
+        ' 字节 · 首帧头 '+txBinHead+' · 逐帧打印：控制台执行 WHATBB_RAW_BIN=true');
+      txBinFrames=0;txBinBytes=0;txBinHead='';
+    }
+  }catch(err){
+    traceAdd('!','SEND_DROP',(tag||'二进制')+' 发送失败 '+String(err));
+    console.error('[WHATBB 二进制上行失败]',tag||'',err);
+  }
+}
 function registerMsg(){
-  const o={type:'register',id:cfg.id,token:cfg.token,supports_ch5:true,is_fresh_install:false,
+  const o={type:'register',id:cfg.id,token:cfg.token,supports_ch5:true,
+           is_fresh_install:!!cfg.freshInstall,
+           installation_key:String(cfg.installationKey||''),
+           profile_uid:String(cfg.profileUid||''),
+           device_name:String(navigator.platform||'Web'),
+           legacy_token:String(cfg.token||''),
            mode:cfg.mode,status_tag:S().statusTag||'',gender:S().gender||'HIDDEN',
            show_region:!!S().showRegion,last_broadcast_seq:lastBroadcastSeq};
   if(cfg.accessKey)o.access_key=cfg.accessKey;
   return o;
 }
+function newLocalId(){return String(100000+Math.floor(Math.random()*899999));}
 function profileMsg(){return{type:'set_profile',status_tag:S().statusTag||'',gender:S().gender||'HIDDEN',
   show_region:!!S().showRegion};}
 let joinedChannel='',chPasscode='',chRequests=[];
@@ -385,7 +452,7 @@ function syncChannel(){
   const ti=targetInfo(),want=ti.kind==='channel'?ti.value:'';
   if(want===joinedChannel)return;
   if(joinedChannel&&connected)send({type:'channel_leave',channel:joinedChannel});
-  joinedChannel=want;channelRole='';channelMembers=[];chPasscode='';
+  joinedChannel=want;channelRole='';channelMembers=[];chPasscode='';chAdminReset();
   if(want&&connected){joinChannel(want);
     send({type:'channel_query_detail',channel:want});
     send({type:'query_status',ids:[]});logx('正在加入频道 CH '+want,'g');}
@@ -484,29 +551,85 @@ function openChannelEdit(ch){
   });
 }
 $('btnChannelManage').onclick=()=>openChannelEdit(buffer||joinedChannel);
+$('btnChannelAdmin').onclick=()=>openChannelAdmin(joinedChannel||buffer);
+const RAW_CAP=3000;
+const rawFrames=[];
+let rawBinFrames=0,rawBinBytes=0,rawBinAt=0,rawBinHead='';
+function rawHex(u,n){let s='';for(let i=0;i<Math.min(n,u.length);i++)
+  s+=u[i].toString(16).padStart(2,'0');return s||'—';}
+function logServerRaw(e){
+  if(typeof e.data==='string'){
+    rawFrames.push({t:new Date().toISOString(),v:e.data});
+    if(rawFrames.length>RAW_CAP)rawFrames.shift();
+    traceAdd('←','WS',e.data);
+    console.log('%c[WHATBB ← 服务端原始]','color:#b7ce8a;font-weight:bold',e.data);
+    return;
+  }
+  const u=new Uint8Array(e.data);
+  rawBinFrames++;rawBinBytes+=u.length;
+  if(!rawBinHead)rawBinHead=rawHex(u,16);
+  if(window.WHATBB_RAW_BIN){console.log('[WHATBB ← 二进制]',u.length,u);return;}
+  const now=Date.now();
+  if(now-rawBinAt>=1000){
+    rawBinAt=now;
+    if(rawBinFrames){const s=rawBinFrames+' 帧 / '+rawBinBytes+' 字节 · 首帧头 '+rawBinHead;
+      traceAdd('←','BIN',s);
+      console.log('[WHATBB ← 二进制汇总] '+s+' · 逐帧打印：控制台执行 WHATBB_RAW_BIN=true');}
+    rawBinFrames=0;rawBinBytes=0;rawBinHead='';
+  }
+}
+window.WHATBB_RAW=rawFrames;
+window.WHATBB_RAW_TEXT=()=>rawFrames.map(x=>x.t+' '+x.v).join('\n');
+
+let closingLogged=false;
+function logWsClose(how){
+  if(closingLogged)return;closingLogged=true;
+  traceAdd('!','WS_CLOSE',how+' · '+cfg.url);
+  console.warn('[WHATBB WS 已关闭] '+how,cfg.url);
+}
 function connect(){
   if(ws&&(ws.readyState===0||ws.readyState===1))return;
+  closingLogged=false;
   readForm();if(cfg.power==='off'){cfg.power='on';cfg.mode='on';saveCfg();$('pwr').dataset.p='on';
     [...$('pwr').querySelectorAll('.lbl')].forEach(e=>e.classList.toggle('act',e.dataset.v==='on'));}
   manualClose=false;
   if(!/^wss?:\/\//i.test(cfg.url)){logx('请先在设置中填写中转服务器地址','e');return;}
   logx(cfg.url);logx('正在连接中继频道...');updateUI();
-  try{ws=new WebSocket(cfg.url);}catch(e){logx('连接失败 · 请重试','e');scheduleReconnect();return;}
+  try{ws=new WebSocket(cfg.url);}catch(e){logx('连接失败 · 请重试','e');
+    traceAdd('!','WS_ERROR','WebSocket 构造失败 '+String(e)+' · '+cfg.url);
+    console.error('[WHATBB WebSocket 构造失败]',cfg.url,e);scheduleReconnect();return;}
   ws.binaryType='arraybuffer';
-  ws.onopen=()=>{connected=true;retry=0;lastPong=Date.now();send(registerMsg());updateUI();};
+  ws.onopen=()=>{connected=true;retry=0;lastPong=Date.now();
+    traceAdd('!','WS_OPEN',cfg.url);
+    console.log('%c[WHATBB WS 已连接]','color:#b7ce8a',cfg.url);
+    if(firstLoginPending){if(typeof firstLoginOnSocket==='function')firstLoginOnSocket();}
+    else send(registerMsg());updateUI();};
   ws.onmessage=e=>{
-    if(typeof e.data==='string'){try{handleJson(JSON.parse(e.data));}catch(err){}}
-    else handleBinary(new Uint8Array(e.data));
+    logServerRaw(e);
+    if(typeof e.data==='string'){
+      let o;try{o=JSON.parse(e.data);}
+      catch(err){traceAdd('!','PARSE_ERROR',e.data);
+        console.warn('[WHATBB 原始帧非 JSON]',e.data,err);return;}
+      try{handleJson(o);}catch(err){traceAdd('!','HANDLE_ERROR',e.data+' · '+String(err));
+        console.error('[WHATBB 处理原始帧异常]',o,err);}
+    }else handleBinary(new Uint8Array(e.data));
   };
-  ws.onerror=()=>logx('中继不可用 · 请检查网络或稍后重试','w');
-  ws.onclose=()=>{connected=false;state='IDLE';stopCapture();logx('中继已断开（重连中）','w');updateUI();
+  ws.onerror=()=>{traceAdd('!','WS_ERROR','onerror · '+cfg.url);
+    console.error('[WHATBB WS 连接错误]',cfg.url);
+    logx('中继不可用 · 请检查网络或稍后重试','w');};
+  ws.onclose=()=>{connected=false;state='IDLE';stopCapture();
+    logWsClose('服务端/网络关闭');
+    logx('中继已断开（重连中）','w');updateUI();
     adminAuthPending=false;adminReassignPending=false;broadcastPending=false;
     if(S().adminUnlocked){setPref('adminUnlocked',false);
       logx('管理员验证失效，请重新验证','w');refreshSetValues();}
     if(!manualClose)scheduleReconnect();};
 }
 function disconnect(){manualClose=true;clearTimeout(reconnectTimer);stopCapture();
-  if(ws){try{ws.close();}catch(e){}}ws=null;connected=false;state='IDLE';updateUI();sfxTone('offline');logx('已断开');}
+  logWsClose('主动断开');
+  if(ws){try{ws.close();}catch(e){traceAdd('!','WS_ERROR','close() 抛异常 '+String(e));
+    console.error('[WHATBB WS 关闭异常]',e);}}
+  ws=null;connected=false;state='IDLE';updateUI();sfxTone('offline');logx('已断开');}
 function scheduleReconnect(){
   if(!cfg.auto||manualClose||cfg.power==='off')return;
   clearTimeout(reconnectTimer);const d=Math.min(15000,1000*Math.pow(2,retry++));
@@ -523,6 +646,8 @@ function handleJson(o){
       if(o.id&&!cfg.id){cfg.id=String(o.id);$('cfgId').value=cfg.id;saveCfg();}
       else if(o.id&&String(o.id)!==cfg.id){logx('服务端回包呼号 '+o.id+' 与本机 '+cfg.id+' 不同，沿用本机号','w');}
       if(o.my_region){myRegion=o.my_region;S().myRegion=o.my_region;saveCfg();}
+      if(o.profile_uid)cfg.profileUid=String(o.profile_uid);
+      if(cfg.freshInstall||o.profile_uid){cfg.freshInstall=false;saveCfg();}
       if(joinedChannel)joinChannel(joinedChannel);
       logx('在线待机 · 输入6位号或切频道对讲','g');sfxTone('online');
       updateUI();break;
@@ -586,7 +711,8 @@ function handleJson(o){
       if(o.reason==='pager_store_full')logx('007 寻呼台暂存已满，请等对方上线查收后再发','e');
       break;}
     case 'status_result':
-      if(o.statuses)for(const k in o.statuses){peerStatuses[k]=o.statuses[k];if(o.statuses[k]==='offline')delete peerProfiles[k];}
+      if(o.statuses)for(const k in o.statuses){peerStatuses[k]=normStatus(o.statuses[k]);if(peerStatuses[k]==='offline')delete peerProfiles[k];}
+      if(o.is_muted!=null&&o.id)peerStatuses[o.id]=o.is_muted?'muted':(peerStatuses[o.id]||'online');
       if(o.channel_counts)Object.assign(channelCounts,o.channel_counts);
       if(o.profiles)Object.assign(peerProfiles,o.profiles);
       updateUI();if(deckView==='bank')renderBank();break;
@@ -594,21 +720,26 @@ function handleJson(o){
       plazaUsers=Array.isArray(o.users)?o.users:[];
       activeChannels=Array.isArray(o.active_channels)?o.active_channels:[];
       if(o.online_count!=null)onlineCount=o.online_count;
-      for(const u of plazaUsers){if(u&&u.id)peerStatuses[u.id]=u.status||'online';}
+      for(const u of plazaUsers){if(u&&u.id)peerStatuses[u.id]=(u.is_muted||u.muted)?'muted':normStatus(u.status||'online');}
       updateUI();if(deckView==='bank')renderBank();break;
     case 'channel_state':case 'channel_detail':{
       if(o.channel)channelCounts[o.channel]=o.member_count==null?1:o.member_count;
       if(o.member_count!=null)onlineCount=o.member_count;
       channelRole=o.my_role||'';channelPending=o.pending_count||0;channelMuted=!!(o.is_self_muted||o.muted);
       channelMembers=Array.isArray(o.members)?o.members:channelMembers;
+      chSyncDetail(o);
+      if(Array.isArray(o.pending_requests))for(const x of o.pending_requests)
+        chAddPending({channel:o.channel||joinedChannel,
+          target_id:x.id||x.target_id||x.from_id,target_token:x.token||x.target_token,note:x.note});
       if(channelRole)logx('频道 CH '+(o.channel||joinedChannel)+' · '+channelRole+
         (channelMembers.length?' · 在线成员 '+channelMembers.length:'')+
         (channelPending?' · 待审核入群申请 '+channelPending:''),'g');
-      if(channelMembers.length)for(const m of channelMembers){if(m&&m.id)peerStatuses[m.id]=m.online===false?'offline':'online';
+      if(channelMembers.length)for(const m of channelMembers){if(m&&m.id)peerStatuses[m.id]=
+        (m.is_muted||m.muted||m.is_self_muted)?'muted':(m.online===false||m.status==='offline'?'offline':normStatus(m.status||'online'));
         if(m&&m.id&&m.status_tag)peerProfiles[m.id]=Object.assign({},peerProfiles[m.id],{status_tag:m.status_tag});}
       if(t==='channel_detail'&&!channelRole&&(o.has_passcode||o.has_password||o.require_approval||o.wrong_passcode))
         openChannelJoinAuth(o.channel||joinedChannel,o);
-      updateUI();if(deckView==='bank')renderBank();break;}
+      updateUI();if(deckView==='bank')renderBank();refreshChannelAdminLive();break;}
     case 'channel_busy':logx('频道忙 · '+(o.speaker||'')+' 正在发言','w');break;
     case 'offline':logx('对方 当前离线','w');break;
     case 'invalid_id':logx('请输入完整的 6 位数字号码','w');break;
@@ -625,7 +756,7 @@ function handleJson(o){
     case 'profile_updated':logx('我的资料已同步','g');if(o.status_tag)S().statusTag=o.status_tag;
       saveCfg();updateUI();break;
     case 'status_tag':if(o.status_tag){S().statusTag=o.status_tag;saveCfg();updateUI();}break;
-    case 'statuses':if(o.statuses)Object.assign(peerStatuses,o.statuses);updateUI();
+    case 'statuses':if(o.statuses)for(const k in o.statuses)peerStatuses[k]=normStatus(o.statuses[k]);updateUI();
       if(deckView==='bank')renderBank();break;
     case 'profiles':if(o.profiles)Object.assign(peerProfiles,o.profiles);updateUI();
       if(deckView==='bank')renderBank();break;
@@ -642,11 +773,25 @@ function handleJson(o){
         buffer=joinedChannel;cfg.target=buffer;mode='channel';cfg.dialMode=mode;saveCfg();
         flashSub('已创建并进入 5 位专频 CH '+joinedChannel);
         joinChannel(joinedChannel);}
+      if(ok&&joinedChannel&&connected){send({type:'channel_query_detail',channel:joinedChannel});
+        if($('caState'))$('caState').textContent=rs;}
+      if(!ok&&$('caState'))$('caState').textContent=rs;
+      break;}
+    case 'channel_admin_changed':case 'channel_member_muted':case 'channel_member_kicked':
+    case 'channel_unbanned':case 'channel_kick':case 'channel_mute':
+    case 'channel_set_admin':case 'channel_unban':{
+      const txt={channel_admin_changed:'频道管理员已变更',channel_member_muted:'成员禁言状态已更新',
+        channel_member_kicked:'成员已被移出频道',channel_unbanned:'已解除禁言',
+        channel_kick:'成员已被移出频道',channel_mute:'成员禁言状态已更新',
+        channel_set_admin:'频道管理员已变更',channel_unban:'已解除禁言'};
+      logx(o.message||txt[t]||'频道管理操作完成','g');
+      if($('caState'))$('caState').textContent=o.message||txt[t]||'频道管理操作完成';
+      if(joinedChannel&&connected)send({type:'channel_query_detail',channel:joinedChannel});
       break;}
     case 'channel_left':logx('已退出频道 · 输入4位/5位频道号入频','w');channelRole='';channelMembers=[];
-      if(o.channel===joinedChannel)joinedChannel='';updateUI();break;
+      chAdminReset();if(o.channel===joinedChannel)joinedChannel='';updateUI();break;
     case 'channel_kicked':logx('你已被移出频道 '+(o.channel||''),'e');channelRole='';channelMembers=[];
-      joinedChannel='';updateUI();break;
+      chAdminReset();joinedChannel='';updateUI();break;
     case 'channel_muted_notice':channelMuted=!!o.muted;
       logx(channelMuted?'已被禁言 · 当前频道仅可收听':'已解除禁言','w');updateUI();break;
     case 'empty_channel':case 'not_in_channel':case 'pending':{
@@ -658,9 +803,8 @@ function handleJson(o){
       openChannelJoinAuth(o.channel||joinedChannel,{wrong_passcode:true,has_passcode:true});break;
     case 'channel_join_request_sent':logx('已申请加入 · 等待审核','g');break;
     case 'channel_join_request_notice':logx('申请加入 CH '+(o.channel||'')+' · 待审核入群申请','g');
-      chRequests.push({channel:String(o.channel||''),target_id:o.target_id||o.from_id||'',
-        target_token:o.target_token||o.token||'',note:o.note||''});
-      channelPending++;updateUI();break;
+      chAddPending(o);
+      channelPending++;updateUI();refreshChannelAdminLive();break;
     case 'channel_join_reviewed':logx(o.approve?'创建者 / 管理员同意进入':'加入申请被拒绝',o.approve?'g':'e');
       if(o.approve&&o.channel){joinedChannel=String(o.channel);joinChannel(joinedChannel);}
       break;
@@ -739,7 +883,7 @@ function handleJson(o){
       recordHistory('系统广播',false);
       logx('✉ 系统广播 · '+text.slice(0,40),'g');
       pagerAlert('ADMIN',text,true);updateUI();if(deckView==='bank')renderBank();refreshInboxLive();break;}
-    default:break;
+    default:devHandle(o);break;
   }
 }
 let rxWarned=false;

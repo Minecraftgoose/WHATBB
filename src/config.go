@@ -16,16 +16,20 @@ const defaultConfigDir = `C:\Users\Administrator\.whatbb`
 var stateMu sync.Mutex
 
 type persistedConfig struct {
-	ID        string          `json:"id"`
-	Token     string          `json:"token"`
-	AccessKey string          `json:"access_key"`
-	Mode      string          `json:"mode"`
-	Power     string          `json:"power"`
-	Target    string          `json:"target"`
-	DialMode  string          `json:"dial_mode"`
-	Auto      bool            `json:"auto"`
-	Volume    int             `json:"volume"`
-	Settings  json.RawMessage `json:"settings,omitempty"`
+	ID              string          `json:"id"`
+	Token           string          `json:"token"`
+	AccessKey       string          `json:"access_key"`
+	Mode            string          `json:"mode"`
+	Power           string          `json:"power"`
+	Target          string          `json:"target"`
+	DialMode        string          `json:"dial_mode"`
+	Auto            bool            `json:"auto"`
+	Volume          int             `json:"volume"`
+	LoginDone       bool            `json:"login_done"`
+	InstallationKey string          `json:"installation_key"`
+	ProfileUID      string          `json:"profile_uid"`
+	FreshInstall    bool            `json:"fresh_install"`
+	Settings        json.RawMessage `json:"settings,omitempty"`
 }
 
 type persistedData struct {
@@ -168,6 +172,24 @@ func cleanConfig(m map[string]interface{}) *persistedConfig {
 	}
 	if v, ok := m["auto"].(bool); ok {
 		c.Auto = v
+	}
+	bs := func(camel, snake string) bool {
+		for _, k := range []string{camel, snake} {
+			if v, ok := m[k].(bool); ok {
+				return v
+			}
+		}
+		return false
+	}
+	c.LoginDone = bs("loginDone", "login_done")
+	c.FreshInstall = bs("freshInstall", "fresh_install")
+	c.InstallationKey = s("installationKey")
+	if c.InstallationKey == "" {
+		c.InstallationKey = s("installation_key")
+	}
+	c.ProfileUID = s("profileUid")
+	if c.ProfileUID == "" {
+		c.ProfileUID = s("profile_uid")
 	}
 	if v, ok := m["volume"].(float64); ok {
 		c.Volume = int(v)

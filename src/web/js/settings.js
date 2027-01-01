@@ -68,6 +68,7 @@ function buildSetPages(){
     '</div>'+
     '<p class="setstat">呼号统一由系统随机分配，已关闭自助改号与随机摇号功能。</p>'+
     '<button class="btn" id="btnSave">保存设置</button>'+
+    '<button class="btn" id="btnDeviceManage">登录设备管理</button>'+
     '<button class="btn" id="btnUseSuggested" style="display:none">采用服务端建议号</button>'+
     '<p class="note" id="cfgDirNote"></p>'));
 
@@ -151,7 +152,8 @@ function buildSetPages(){
         '<button class="bk" id="btnOfficialSite">在浏览器中打开</button></div>'+
     '</div>'+
     '<button class="btn" id="btnAdminVerify">管理员模式验证</button>'+
-    '<p class="setstat" id="updateNote">点击检查更新，从 GitHub 获取最新版本</p>'));
+    '<p class="setstat" id="updateNote">点击检查更新，从 GitHub 获取最新版本</p>'+
+    '<p class="setstat">熟悉的呼号，熟悉的声音。无论在哪一台设备上，按下 PTT。<br>这里是 WHAT BB，收到请回答。</p>'));
 
   P_.push(setPage('FUN',
     '<div class="setlist">'+

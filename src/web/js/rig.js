@@ -42,7 +42,7 @@ async function startCapture(){
     capNode.port.onmessage=e=>{
       if(state!=='TX'||!ws||ws.readyState!==1)return;
       const pcm=new Int16Array(e.data),pkt=ADPCM.encode(pcm);
-      try{ws.send(pkt);}catch(err){}
+      sendRawBin(pkt,'麦克风 ADPCM');
       let peak=0;for(let i=0;i<pcm.length;i+=8){const v=Math.abs(pcm[i]);if(v>peak)peak=v;}
       pulse('vuTx',Math.min(100,peak/32768*140));
     };
@@ -86,6 +86,10 @@ ptt.addEventListener('pointerup',e=>{e.preventDefault();stopPtt();});
 ptt.addEventListener('pointercancel',stopPtt);
 ptt.addEventListener('lostpointercapture',stopPtt);
 document.addEventListener('keydown',e=>{
+  if(firstLoginPending){
+    if(e.code==='Escape'&&firstLoginPage==='LINK'){e.preventDefault();flTimerStop();devClearWait('flqr');flRender('CHOICE');}
+    return;
+  }
   if(keyCapture(e))return;
   if(hwKeyAction(e,true))return;
   if(hwKeyOther(e))return;

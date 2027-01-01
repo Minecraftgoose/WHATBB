@@ -52,6 +52,7 @@
         <button class="seg" data-mode="channel">频道·4/5位</button>
         <span class="spacer"></span>
         <button class="mini-btn" id="btnChannelManage" style="display:none">＋建台</button>
+        <button class="mini-btn" id="btnChannelAdmin" style="display:none">管理</button>
         <button class="mini-btn" id="btnSaveTarget">存号</button>
       </div>
       <div class="vu"><span class="tag">MIC</span><span class="track"><i id="vuTx"></i></span>
@@ -166,6 +167,7 @@
         <label class="mlabel">本机自定义源（mp3 / m3u8 直链）</label>
         <input class="minput" id="rdCustom" placeholder="https://...">
         <div class="mrow"><button class="mbtn" id="rdPlayCustom">播放自定义源</button><button class="mbtn" id="rdClearCustom">清除</button></div>
+        <div class="mrow"><button class="mbtn" id="rdAdd">添加电台</button><button class="mbtn" id="rdImport">批量导入</button></div>
       </div>
       <div class="rd-side">
         <input class="minput" id="rdSearch" placeholder="搜台名 / 频率 / 分组">
@@ -179,6 +181,7 @@
 
 <div class="mask" id="mask"></div>
 <div class="modal" id="modal"></div>
+<div id="firstLogin"></div>
 
 <div class="drawer" id="drawer">
   <div class="setbar">
@@ -203,6 +206,7 @@
 <script src="/hls.light.min.js"></script>
 <audio id="radioAudio" preload="none"></audio>
 <script src="/js/core.js"></script>
+<script src="/js/owner.js"></script>
 <script src="/js/rig.js"></script>
 <script src="/js/contacts.js"></script>
 <script src="/js/radio-tv.js"></script>
@@ -212,6 +216,8 @@
 <script src="/js/admin.js"></script>
 <script src="/js/sfx.js"></script>
 <script src="/js/perm.js"></script>
+<script src="/js/devices.js"></script>
+<script src="/js/firstlogin.js"></script>
 <script src="/js/boot.js"></script>
 </body>
 </html>

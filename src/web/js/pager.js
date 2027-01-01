@@ -83,7 +83,7 @@ function openCompose(prefill,isCh){
   const stateLine=!start?'正在查询对方在线状态...'
     :st==='offline'?'对方当前离线 · 将委托 007 寻呼员离线转达'
     :st==='busy'?'对方通话中 · 可正常接收文字'
-    :st==='muted'?'对方静音 · 消息静默送达'
+    :st==='muted'?'对方静音免打扰 · 消息静默送达'
     :st==='online'?'对方在线 · 发送后立即嘀嘀响'
     :'正在查询对方在线状态...';
   const online=plazaUsers.filter(u=>u.id&&u.status!=='offline');
@@ -131,7 +131,7 @@ function openCompose(prefill,isCh){
       :t==='channel'?(channelCounts[v]!=null?'频道当前有 '+channelCounts[v]+' 人在线':'当前频道暂无在线成员，发出可能无人收到')
       :s==='offline'?'对方当前离线 · 将委托 007 寻呼员离线转达'
       :s==='busy'?'对方通话中 · 可正常接收文字'
-      :s==='muted'?'对方静音 · 消息静默送达'
+      :s==='muted'?'对方静音免打扰 · 消息静默送达'
       :s==='online'?'对方在线 · 发送后立即嘀嘀响':'正在查询对方在线状态...';
     if(t==='single')$('pcSend').textContent=composeSendLabel(t,v);
   };
