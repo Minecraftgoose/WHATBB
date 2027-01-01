@@ -88,9 +88,8 @@ function buildSetPages(){
     '<button class="btn" id="btnTryBroadcast">试听播报</button>'));
 
   P_.push(setPage('SKIN',
+    '<div id="themeCenterMount"></div>'+
     '<div class="setlist">'+
-      setRow('机身主题皮肤','黑钛 / 白质两套机身，绿 / 琥珀 / 蓝 / 粉四块 LCD',
-        setSeg('lcdTheme',SKIN_LIST,S().lcdTheme))+
       setRow('主题动效','LCD 装饰、天气和满屏粒子，不影响对讲提示',setSw('effects',S().effects))+
       setRow('BB 消息主题音效','收发 BB 消息时使用主题专属提示音。关闭后使用 WHAT BB 内置提示音。',setSw('themePagerSfx',S().themePagerSfx))+
     '</div>'));
@@ -198,6 +197,7 @@ function showSetPage(id){
   $('setTitle').textContent=id==='HOME'?'设置':'WHAT BB   /   '+SET_TITLES[id];
   document.querySelector('.setbody').scrollTo(0,0);
   refreshSetValues();
+  if(typeof renderSkinPageLive==='function')renderSkinPageLive();
 }
 function refreshSetValues(){
   $('headId').textContent=cfg.id||'--- ---';
@@ -253,7 +253,11 @@ function setPref(k,v){S()[k]=v;saveCfg();syncSegUI();applySetVisual();refreshSet
       S().showRegion?'展示归属地':'不展示归属地'].join(' / '),'g');}
   if(k==='pttEndTone'){sfxTone('down');logx('发射提示音风格 · '+TONE_NAME[v],'g');}
   if(k==='ttsVoice')logx('播报语音 · '+TTS_NAME[v],'g');
-  if(k==='lcdTheme'){sfxTone('key');logx('机身主题皮肤 · '+SKIN_NAME[v],'g');}
+  if(k==='lcdTheme'){
+    S().active_cloud_theme_id='';S().personal_v2_active_theme='';S().lcd_theme=v;
+    saveCfg();if(typeof themeApplyVisual==='function')themeApplyVisual();
+    sfxTone('key');logx('机身主题皮肤 · '+SKIN_NAME[v],'g');
+  }
   if(k==='browserNotify'&&v)askNotify();
   if(k==='keySound'&&v)sfxTone('key');
   if(k==='micBoost'){stopCapture();
@@ -262,8 +266,10 @@ function setPref(k,v){S()[k]=v;saveCfg();syncSegUI();applySetVisual();refreshSet
   if(k==='themePagerSfx')logx('BB 消息主题音效 · '+(v?'主题专属提示音':'WHAT BB 内置提示音'),'g');
   if(k==='fmTimerMin')logx('定时 · '+(Number(v)||30)+' 分钟','g');}
 function applySetVisual(){
-  document.documentElement.dataset.skin=S().lcdTheme||'RETRO_GREEN';
+  if(typeof themeApplyVisual==='function')themeApplyVisual();
+  else document.documentElement.dataset.skin=S().lcdTheme||'RETRO_GREEN';
   document.body.classList.toggle('no-effects',!S().effects);
+  if(typeof renderSkinPageLive==='function')renderSkinPageLive();
   const cap=window.__capNode;
   if(cap&&cap.port)cap.port.postMessage({filter:!!S().voiceFilter});
 }

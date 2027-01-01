@@ -65,7 +65,10 @@ function browserNotify(body){
 }
 function pagerAlert(from,text,isBc){
   if(state!=='IDLE'||cfg.power==='off'||cfg.mode==='mute')return;
-  if(S().pagerSound)sfxTone(S().themePagerSfx?'pagerTheme':'pager');
+  if(S().pagerSound){
+    if(S().themePagerSfx&&typeof themePlayPagerSound==='function'&&themePlayPagerSound()){}
+    else sfxTone(S().themePagerSfx?'pagerTheme':'pager');
+  }
   browserNotify(isBc?'✉ 系统广播 · '+text.slice(0,80):'✉ BB 传呼 · 来自 '+from+'：'+text.slice(0,80));
 }
 buildSetGroups();buildSetPages();
@@ -285,7 +288,9 @@ async function boot(){
   if(buffer!==cfg.target){cfg.target=buffer;saveCfg();}
   (function clock(){const d=new Date();
     $('stClock').textContent=String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');})();
-  syncChannel();camLoadState();fillForm();updateUI();fitKeys();applySetVisual();logx('准备就绪 · 输入6位号按住即讲');loadRadio();loadTV();
+  syncChannel();camLoadState();fillForm();updateUI();fitKeys();
+  if(typeof initThemes==='function')initThemes();
+  applySetVisual();logx('准备就绪 · 输入6位号按住即讲');loadRadio();loadTV();
   const qs=new URLSearchParams(location.search);
   if(qs.get('auto')==='1'){
     const port=qs.get('ws')||'8767';
@@ -300,5 +305,6 @@ async function boot(){
   iconizeStatic();
   if(firstLoginPending)openFirstLogin();
   else openPermDialog();
+  startKeepAlive();
 }
 boot();

@@ -16,7 +16,10 @@ const defaults={url:'wss://whatbb.live/whatbb/ws',id:'',token:'',accessKey:'',mo
                 loginDone:false,installationKey:'',profileUid:'',freshInstall:false};
 
 const setDefaults={effects:true,sfx:true,pttEndTone:'CLASSIC',voiceFilter:false,
-  lcdTheme:'RETRO_GREEN',
+  lcdTheme:'RETRO_GREEN',lcd_theme:'RETRO_GREEN',
+  active_cloud_theme_id:'',personal_v2_active_theme:'',whatbb_theme:'',
+  theme_pilot:null,theme_scores:null,theme_pager_sounds:null,
+  pager_theme_id:'',pager_sound:'',pager_vibrate:false,
   keySound:true,voiceBroadcast:false,micBoost:true,themePagerSfx:false,
   fmTimerKind:'RADIO',fmTimerDay:'TODAY',fmTimerMin:30,fmTimer:null,
   pagerSound:true,browserNotify:true,
@@ -100,17 +103,48 @@ function iconizeStatic(root){
 }
 
 let remoteOK=false,pushTimer=null,pushCfg=false;
+let pushFailNoticed=false,pushPendingCfg=false;
 function snapConfig(){const o=Object.assign({},cfg);delete o.url;return o;}
+function stateSnapshot(includeCfg){
+  return JSON.stringify({config:includeCfg?snapConfig():null,contacts,history,pagerMessages,tvChannels:tvCustom,photos,
+    camRoll:camRoll||{},camPapers:camPapers||{},camTapes:camClips||[]});
+}
+// 后台标签页的空闲 HTTP 连接会被浏览器回收；POST 不会自动重试，
+// 故不带 keepalive（它有 64KB 在飞配额且冻结时会被取消），失败时短重试。
+function statePost(){
+  return fetch('/api/state',{method:'POST',headers:{'Content-Type':'application/json'},
+    body:stateSnapshot(pushPendingCfg),cache:'no-store'}).then(r=>{
+      if(!r.ok)throw new Error('HTTP '+r.status);return r;});
+}
+function pushRetry(n){
+  statePost().then(()=>{
+    pushPendingCfg=false;pushFailNoticed=false;
+    if(n>0){traceAdd('!','API_OK','/api/state POST 重试成功');
+      console.log('%c[WHATBB 本地状态已重新保存]','color:#b7ce8a');
+      logx('本地状态保存已恢复','g');}
+  }).catch(e=>{
+    if(n<2){setTimeout(()=>pushRetry(n+1),n===0?150:500);return;}
+    traceAdd('!','API_ERROR','/api/state POST '+String(e));
+    if(pushFailNoticed)return;pushFailNoticed=true;
+    console.error('[WHATBB 本地状态保存失败]',e);
+    logx('本地状态暂不可达 · 改动已暂存在本机，切回页面后自动补存','w');
+  });
+}
 function pushRemote(includeCfg){
   if(!remoteOK)return;
-  const body={config:includeCfg?snapConfig():null,contacts,history,pagerMessages,tvChannels:tvCustom,photos,
-    camRoll:camRoll||{},camPapers:camPapers||{},camTapes:camClips||[]};
-  try{const b=JSON.stringify(body);
-    fetch('/api/state',{method:'POST',headers:{'Content-Type':'application/json'},
-      body:b,keepalive:b.length<60000}).catch(e=>{traceAdd('!','API_ERROR','/api/state POST '+String(e));
-        console.error('[WHATBB 本地状态保存失败]',e);});}catch(e){
-      traceAdd('!','API_ERROR','/api/state POST '+String(e));console.error('[WHATBB 本地状态保存失败]',e);}
+  pushPendingCfg=pushPendingCfg||!!includeCfg;
+  try{pushRetry(0);}catch(e){traceAdd('!','API_ERROR','/api/state POST '+String(e));
+    console.error('[WHATBB 本地状态保存失败]',e);}
 }
+// 从后台切回时补存一次；页面关闭时用 beacon 替代原 keepalive 的意图
+document.addEventListener('visibilitychange',()=>{
+  if(document.visibilityState==='visible'&&pushFailNoticed&&remoteOK)pushRetry(0);
+});
+window.addEventListener('pagehide',()=>{
+  if(!remoteOK)return;
+  try{const b=new Blob([stateSnapshot(pushPendingCfg||true)],{type:'application/json'});
+    if(navigator.sendBeacon)navigator.sendBeacon('/api/state',b);}catch(e){}
+});
 function schedulePush(isCfg){if(!remoteOK)return;pushCfg=pushCfg||!!isCfg;
   clearTimeout(pushTimer);pushTimer=setTimeout(()=>{const c=pushCfg;pushCfg=false;pushRemote(c);},180);}
 function flushRemote(includeCfg){clearTimeout(pushTimer);pushCfg=false;pushRemote(!!includeCfg);}
@@ -650,7 +684,9 @@ function handleJson(o){
       if(cfg.freshInstall||o.profile_uid){cfg.freshInstall=false;saveCfg();}
       if(joinedChannel)joinChannel(joinedChannel);
       logx('在线待机 · 输入6位号或切频道对讲','g');sfxTone('online');
-      updateUI();break;
+      updateUI();
+      if(typeof themeOnRegistered==='function')try{themeOnRegistered();}catch(e){}
+      break;
     case 'pong':lastPong=Date.now();break;
     case 'ptt_granted':if(state==='WAIT'){state='TX';updateUI();}break;
     case 'ptt_rejected':{
@@ -883,6 +919,9 @@ function handleJson(o){
       recordHistory('系统广播',false);
       logx('✉ 系统广播 · '+text.slice(0,40),'g');
       pagerAlert('ADMIN',text,true);updateUI();if(deckView==='bank')renderBank();refreshInboxLive();break;}
+    case 'theme_assets':case 'theme_assets_result':
+      if(typeof themeHandleFrame==='function')themeHandleFrame(t,o);
+      break;
     default:devHandle(o);break;
   }
 }

@@ -68,7 +68,9 @@ var faviconPNG []byte
 const (
 	appUA     = "WhatBB-Android/1.0"
 	wsGUID    = "258EAFA5-E914-47DA-95CA-C5AB0DC85B11"
-	defaultUP = "wss://whatbb.live/whatbb/ws"
+	defaultUP     = "wss://whatbb.live/whatbb/ws"
+	fixedHTTPPort = 37524
+	fixedWSPort   = 37525
 )
 
 var (
@@ -102,13 +104,13 @@ func main() {
 		fail("上游地址必须用 ws:// 或 wss:// 开头")
 	}
 
-	hp, err := net.Listen("tcp", "127.0.0.1:0")
+	hp, err := net.Listen("tcp", fmt.Sprintf("127.0.0.1:%d", fixedHTTPPort))
 	if err != nil {
-		fail("网页端口监听失败: " + err.Error())
+		fail(fmt.Sprintf("网页端口 %d 监听失败（端口可能被占用）: %s", fixedHTTPPort, err.Error()))
 	}
-	wp, err := net.Listen("tcp", "127.0.0.1:0")
+	wp, err := net.Listen("tcp", fmt.Sprintf("127.0.0.1:%d", fixedWSPort))
 	if err != nil {
-		fail("中继端口监听失败: " + err.Error())
+		fail(fmt.Sprintf("中继端口 %d 监听失败（端口可能被占用）: %s", fixedWSPort, err.Error()))
 	}
 	httpPort := hp.Addr().(*net.TCPAddr).Port
 	wsPort := wp.Addr().(*net.TCPAddr).Port
@@ -117,6 +119,8 @@ func main() {
 	go func() {
 		mux := http.NewServeMux()
 		mux.HandleFunc("/api/state", handleState)
+		mux.HandleFunc("/api/theme-manifest", handleThemeManifest)
+		mux.HandleFunc("/api/theme-package", handleThemePackage)
 		mux.HandleFunc("/api/tts", handleTTS)
 		mux.HandleFunc("/api/update", handleUpdateCheck)
 		mux.HandleFunc("/api/update/apply", handleUpdateApply)
